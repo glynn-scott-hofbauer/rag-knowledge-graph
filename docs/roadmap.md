@@ -122,3 +122,4 @@ Follow a feature across phases using the same name in each row. Open the linked 
 | Phase | High-level feature | Change | PR to `main` |
 | --- | --- | --- | --- |
 | [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | Plan the MVP and prototype repository navigation | [#1](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/1) |
+| [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | P1-F04-W01 Make the prototype explain each relationship and restore the original view | [#14](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/14) |
