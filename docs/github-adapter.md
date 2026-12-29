@@ -86,7 +86,7 @@ The adapter emits records only. The caller owns sequence numbers, `Change` and `
 - `permissions` is assigned by the caller. A public source grants no Nexus reader by itself.
 - Persist coverage and `limits` separately from progress. These coverage rows are not the explorer's query `Coverage` declarations.
 
-The requests are not an atomic snapshot. The head check can detect a moved branch, but it cannot verify the file list against a head. Conditional requests, incremental refresh and reconciliation remain open.
+The requests are not an atomic snapshot. The head check can detect a moved branch, but it cannot verify the file list against a head. The [refresh command](github-import.md#refresh-and-resume) reuses complete stored detail records for matching PR summaries. Conditional requests and reconciliation remain open.
 
 ## Checks
 
