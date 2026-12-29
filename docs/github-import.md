@@ -38,7 +38,7 @@ Verify with `python3 -m unittest tests.test_import_github tests.test_github_refr
 
 A successful, fully enumerated PR list makes a previously stored but missing PR eligible for one direct lookup. A direct GitHub `404` means that the PR is unavailable to this connector. GitHub can use this response for both nonexistent and inaccessible resources, so Nexus does not claim which occurred. A positive lookup retains the PR and marks the listing inconsistent. Partial listings never trigger missing-PR lookups. Lookups share the existing request budget.
 
-An updated PR replaces its older file and commit membership. Commit records remain while any stored PR still supports them. Withdrawals, checkpoints and the coverage report commit together. Failed retries cannot restore withdrawn records. A later successful observation can restore them.
+An updated PR replaces its older file and commit membership. Commit and issue records remain while any stored PR still supports them. Withdrawals, checkpoints and the coverage report commit together. Failed retries cannot restore withdrawn records. A later successful observation can restore them.
 
 If the adapter reports an access failure or a scope identity mismatch after a repository has been stored, the importer withdraws the scope from current local records and reports it unavailable. It keeps the original repository identity pinned. A partial recovery does not reopen the scope. Transient refresh failures report stale status and preserve previously committed records. Offline inspection shows the last stored status and performs no network check.
 

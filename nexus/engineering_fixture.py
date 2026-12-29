@@ -33,6 +33,12 @@ def validate_engineering_record(
         sha = content.get("sha")
         if not isinstance(sha, str) or record.key[2] != f"{repository}@{sha}":
             raise ValueError("commit identity does not match source")
+    elif record.kind == "issue":
+        number = content.get("number")
+        if type(number) is not int or number < 1 or record.key[2] != f"{repository}/issues/{number}":
+            raise ValueError("issue identity does not match source")
+        if content.get("state") not in ("open", "closed"):
+            raise ValueError("invalid issue state")
     elif record.kind == "pull_request":
         number = content.get("number")
         if type(number) is not int or number < 1 or record.key[2] != f"{repository}#{number}":
@@ -48,5 +54,11 @@ def validate_engineering_record(
         for change in changes:
             if not isinstance(change, Mapping) or not isinstance(change.get("path"), str) or not change["path"]:
                 raise ValueError("invalid changed path")
+        # An unresolved number is allowed here. It gives no connection.
+        references = content.get("references", ())
+        if not isinstance(references, tuple) or any(
+                not isinstance(r, Mapping) or type(r.get("number")) is not int
+                or r.get("relation") not in ("closes", "mentions") for r in references):
+            raise ValueError("invalid references")
     else:
         raise ValueError("unknown engineering fixture kind")

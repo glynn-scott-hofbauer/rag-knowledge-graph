@@ -3,8 +3,8 @@ import {ago, explain, glow, key, kindOf, labeled, position, repositoryOf, safeLi
 const $ = id => document.getElementById(id);
 const world = $('world'), canvas = world.querySelector('canvas'), ctx = canvas.getContext('2d');
 const panel = $('panel'), search = $('search');
-const TONES = {repository: '#61ffde', pull_request: '#b198ff', path: '#7ec4ff', commit: '#fdc475'};
-const NAMES = {repository: 'Repository', pull_request: 'Pull request', path: 'Changed file', commit: 'Commit'};
+const TONES = {repository: '#61ffde', pull_request: '#b198ff', issue: '#ff9e7a', path: '#7ec4ff', commit: '#fdc475'};
+const NAMES = {repository: 'Repository', pull_request: 'Pull request', issue: 'Issue', path: 'Changed file', commit: 'Commit'};
 const PAGE = 20;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -123,16 +123,22 @@ async function load(e) {
   }
   if (kind === 'path') return loadPath(e, repos);
   const page = await pages('neighbors', {id}, e.pages);
-  const rows = page.items.map(r => ({...linked(r), predicate: r.predicate, why:
-    r.predicate === 'changed' ? 'This pull request ' + (r.detail || 'changed') + ' this file'
+  const rows = page.items.map(r => ({...linked(r), predicate: r.predicate, closes: / closes /.test(r.reason), why:
+    r.predicate === 'references' ? 'The pull request ' + r.reason
+      : r.predicate === 'changed' ? 'This pull request ' + (r.detail || 'changed') + ' this file'
       : r.predicate === 'contains' ? 'The pull request was opened here'
       : kind === 'commit' ? 'This pull request lists the commit' : 'Listed in this pull request',
+    compare: r.predicate === 'references' ? {status: r.status, text: r.detail} : null,
     // Following a file later needs the pull request that supports it.
     via: r.predicate === 'changed' ? e.id : undefined}));
   const pick = predicate => rows.filter(r => r.predicate === predicate);
+  if (kind === 'issue') {
+    return {page, repos, entity: page.entity, groups: [['Pull requests that say they close it', rows.filter(r => r.closes)],
+      ['Pull requests that mention it', rows.filter(r => !r.closes)]]};
+  }
   return {page, repos, entity: page.entity, groups: kind === 'commit'
     ? [['Included in', pick('includes')]]
-    : [['Changed files', pick('changed')], ['Commits', pick('includes')], ['Repository', pick('contains')]]};
+    : [['Changed files', pick('changed')], ['Issues it refers to', pick('references')], ['Commits', pick('includes')], ['Repository', pick('contains')]]};
 }
 async function loadPath(e, repos) {
   const path = e.id[3][1];
@@ -220,7 +226,7 @@ function source(uri, text, about) {
   a.append(el('span', ' for ' + about + ', opens GitHub in a new tab', 'sr'));
   return a;
 }
-const name = e => e.kind === 'pull_request' ? '#' + e.number + ' ' + e.name
+const name = e => e.kind === 'pull_request' || e.kind === 'issue' ? '#' + e.number + ' ' + e.name
   : e.kind === 'commit' ? e.name.slice(0, 12) : e.name;
 const when = time => time ? ago(time, Date.now()) + ' (' + new Date(time).toLocaleString() + ')' : 'no recorded activity';
 
@@ -228,9 +234,11 @@ function item(row) {
   const li = el('li'), b = el('button', undefined, 'item'), e = row.entity;
   b.append(name(e));
   if (e.state) b.append(' ', el('span', e.state, 'tag ' + e.state));
+  if (row.compare?.status === 'conflicting') b.append(' ', el('span', 'check this', 'tag new'));
   if (fresh.has(key(row.id))) b.append(' ', el('span', 'updated', 'tag new'));
   const meta = [row.why, e.author && 'by ' + e.author, e.updated_at && when(e.updated_at)].filter(Boolean).join(' · ');
   if (meta) b.append(el('small', meta));
+  if (row.compare) b.append(el('small', row.compare.text));
   if (row.recent?.[0]) b.append(el('small', 'Latest: ' + name(row.recent[0].entity)));
   if (row.state?.stale) b.append(el('small', 'Stale. ' + explain(row.state.reason)));
   if (stack.some((s, i) => i < at && s.id && key(s.id) === key(row.id))) b.append(el('small', '↩ On your trail'));
@@ -263,6 +271,7 @@ function render(e, data) {
       entity.updated_at && when(entity.updated_at)].filter(Boolean).join(' · '));
   }
   if (entity?.kind === 'path') add('A shared file shows overlap. It does not show that one change caused another.', 'note');
+  if (entity?.kind === 'issue') add('These links come from pull request descriptions. They show what authors wrote, not that the work is finished.', 'note');
   if (entity?.kind === 'commit') add('The record does not say which of the pull request’s files this commit changed.', 'note');
   if (state) add('Last read from GitHub ' + when(state.refreshed_at));
   else if (!data.searching && page.refreshed_at) add('Pick a repository to see what changed. Distance between nodes has no meaning.');
@@ -271,7 +280,7 @@ function render(e, data) {
     // The listing reason only applies when the listing is what was cut short.
     add('Incomplete. ' + (state && !state.complete ? explain(state.reason)
       : data.searching || !entity ? 'At least one import left out older or truncated activity.'
-      : 'GitHub’s list for a pull request was cut short.'), 'gap');
+      : 'Some files, commits or issue references were not read. Refresh to try again.'), 'gap');
   }
   if (!e.id && !data.searching && !page.total) {
     add('Nothing has been imported yet. Import a public repository, then retry:');
@@ -387,7 +396,7 @@ $('refresh').onclick = async () => {
       const retry = behind.map(r => r.retry_at).filter(Boolean).sort().at(-1);
       say('Stale: ' + behind.length + ' of ' + result.repositories.length + ' not fully refreshed. ' + explain(behind[0].reason)
         + ' Saved records are still shown.' + (retry ? ' Try again after ' + new Date(retry).toLocaleTimeString() + '.' : ''), true);
-    } else say('Refreshed ' + new Date().toLocaleTimeString() + '. ' + (changed ? changed + (changed === 1 ? ' pull request' : ' pull requests') + ' updated.' : 'Nothing new.'));
+    } else say('Refreshed ' + new Date().toLocaleTimeString() + '. ' + (changed ? changed + (changed === 1 ? ' item' : ' items') + ' updated.' : 'Nothing new.'));
   } catch (error) {
     say(error.code === 'busy' ? 'A refresh is already running.' : 'Refresh failed. The records shown may be out of date.', true);
   } finally {
@@ -437,7 +446,7 @@ function place() {
       recent: e.updated_at && Date.now() - Date.parse(e.updated_at) < 86400000, isNew: fresh.has(key(row.id))};
     if (withLabel) {
       const b = el('button', undefined, 'node ' + role);
-      const sub = role === 'active' ? NAMES[kind] : kind === 'pull_request' ? e.name.replace(/^\[.*?\]\s*/, '')
+      const sub = role === 'active' ? NAMES[kind] : kind === 'pull_request' || kind === 'issue' ? e.name.replace(/^\[.*?\]\s*/, '')
         : kind === 'path' ? e.name.split('/').slice(0, -1).join('/') || 'top level'
         : kind === 'repository' ? (e.updated_at ? 'updated ' + ago(e.updated_at, Date.now()) : 'repository') : 'commit';
       b.append(el('b', shortLabel(e)), el('small', sub));

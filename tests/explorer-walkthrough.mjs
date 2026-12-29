@@ -112,7 +112,15 @@ async function mouse() {
   await page.drag(120, 40);
   await page.click('#plus');
   await page.click('.more');
-  assert.equal(await page.run(`document.querySelectorAll('#panel .item').length`), 28);
+  assert.equal(await page.run(`document.querySelectorAll('#panel .item').length`), 30);
+  await page.click('.item', '#10 Tax differs');
+  assert.match(await page.text(), /says it closes this issue[\s\S]*has not merged yet/);
+  await page.click('#back');
+  await page.click('.item', '#11 Cart total');
+  assert.match(await page.text(), /say they close it\s*#1 Fix cart rounding merged check this[\s\S]*but the issue is open[\s\S]*mention it\s*#2 Round tax/i);
+  await page.shot('issue');
+  await page.click('#back');
+  passed('issues show who says they close them, mentions stay separate and a contradiction is flagged');
   await page.click('.item', 'bbbbbbb');
   assert.match(await page.text(), /included in\s*#2/i);
   await page.click('#back');
@@ -136,7 +144,7 @@ async function mouse() {
   await page.click('.item', 'src/rounding.py');
   const placed = await page.run(`import('/model.js').then(m => [...document.querySelectorAll('.node')].map(n => [n.dataset.key, m.position(JSON.parse(n.dataset.key))]))`);
   await page.click('#refresh');
-  assert.match(await page.status(), /1 pull request updated/);
+  assert.match(await page.status(), /1 item updated/);
   assert.equal(await page.trail(), 'Repositories > checkout > #2 > rounding.py');
   assert.equal(await page.run(`[...document.querySelectorAll('.item')].filter(b => b.textContent.includes('#3')).length`), 1);
   const after = new Map(await page.run(`import('/model.js').then(m => [...document.querySelectorAll('.node')].map(n => [n.dataset.key, m.position(JSON.parse(n.dataset.key))]))`));

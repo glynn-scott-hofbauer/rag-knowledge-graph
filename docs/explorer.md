@@ -14,14 +14,19 @@ Open the printed address. Use `--port` if 8765 is taken and Ctrl+C to stop.
 
 1. Pick a repository. Brighter nodes changed more recently, and the time is always written beside them.
 2. Open a pull request to see its files and commits.
-3. Pick a file to see other imported pull requests that changed it. **Source** opens the GitHub page behind each connection.
-4. **Back**, the browser's Back button and the trail return to the earlier view with its camera, scroll and focus. **Home** resets the overview.
+3. Pick an issue to see which pull requests say they close it and which only mention it. **check this** marks a contradiction, such as a merged pull request whose issue is still open.
+4. Pick a file to see other imported pull requests that changed it. **Source** opens the GitHub page behind each connection.
+5. **Back**, the browser's Back button and the trail return to the earlier view with its camera, scroll and focus. **Home** resets the overview.
 
-Search finds visible repositories, pull requests, files and commit IDs of at least four characters. **List** offers the same records without the scene. **Pause** stops motion, which starts paused if your system asks for reduced motion. The mesh is decoration, and distance between nodes has no meaning.
+Search finds visible repositories, pull requests, issues, files and commit IDs of at least four characters. **List** offers the same records without the scene. **Pause** stops motion, which starts paused if your system asks for reduced motion. The mesh is decoration, and distance between nodes has no meaning.
 
 ## Refresh and coverage
 
 **Refresh** re-reads every imported repository from GitHub using the limits from its last import. Anonymous access allows 60 requests an hour. After an interruption the saved records stay, labeled stale. `Incomplete` means the import left something out, so an empty result does not prove there is no other change. Pull requests that GitHub reports missing leave the page and trail on refresh.
+
+## Issue links
+
+Links come from numbers written in pull request descriptions, such as `Closes #12`. Links made elsewhere on GitHub are not read. A database from an earlier version gets them on the next **Refresh**. [ADR 0009](adr/0009-issue-references.md) has the rules.
 
 ## Limits
 

@@ -68,7 +68,7 @@ class ServeTests(unittest.TestCase):
             if page["next"] is None:
                 break
             after = {"after": page["next"]}
-        self.assertEqual((len(seen), len(set(seen)), page["total"]), (28, 28, 28))
+        self.assertEqual((len(seen), len(set(seen)), page["total"]), (30, 30, 30))
         _, history = self.get("history", id=PR, path=PATH, limit="1")
         self.assertEqual([(r["number"], r["id"][1]) for r in history["items"]], [(1, CHECKOUT[1])])
         for name, args in (("search", {"text": "round"}), ("activity", {"id": CHECKOUT})):
