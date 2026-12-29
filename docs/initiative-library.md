@@ -6,7 +6,24 @@
 
 An engineer types that into Nexus and gets a **dossier**: what the initiative is, why it was started, where it stands, the documents to read first, the decisions and disagreements, the repositories and components involved, the tickets and pull requests, and who to ask. Every statement links to its source. The same dossier can be handed to Copilot or another assistant as a cited context pack, so the engineer can keep asking questions.
 
+## How this serves the North Star
+
+The [constitution](../PROJECT_CONSTITUTION.md) sets the mission. The library is the first product built on the platform, and an initiative is one kind of topic. The same engine should produce a dossier for a policy, a vendor or a customer program.
+
+| North Star | What the plan must prove | Phase |
+| --- | --- | ---: |
+| Domain-agnostic | Unrelated engineering, policy and finance collections run through the same engine with no change to core contracts or retrieval code | 4, 6 |
+| Continuously synchronized | A source change reaches search and the dossier without a rebuild, and the delay is measured | 4, 5 |
+| Connected | Records from different systems link to one topic, with the reason for each link | 5 |
+| Searchable | Keyword, vector, graph and hybrid search are scored on the same questions | 4 |
+| Trustworthy | Statements cite sources, conflicts stay visible, and hidden records never leak | 4–8 |
+| Actionable | The reader learns what needs attention and what to do next, with evidence | 6, 7 |
+
+**Core and domain pack** — The core knows records, entities, claims, evidence, text and topics. Words such as pull request, ticket, KIP and epic belong in an engineering pack, which supplies types, link rules, authority rules and dossier sections. The record and connector contracts already work this way. The explorer's queries do not, because they name repositories and pull requests directly. Phase 4 moves those rules into the pack.
+
 ## What a dossier contains
+
+This is the engineering version. Each domain pack defines its own sections over the same evidence.
 
 | Section | Built from | Rule |
 | --- | --- | --- |
@@ -16,14 +33,15 @@ An engineer types that into Nexus and gets a **dossier**: what the initiative is
 | Work | Tickets, pull requests, releases | Separate explicit links from suggested ones. |
 | Where it lives | Repositories, components, paths | Count recorded changes. Do not infer ownership. |
 | Teams and people to ask | Recorded roles such as author, assignee and reviewer | Name teams only from a source that defines them. Never rank people by activity. |
+| Needs attention | Recorded blockers, conflicting sources, stale documents, changes since the last visit | Cite the evidence and suggest a next step. Never write back to a source. |
 | Gaps | Import coverage, stale pages, missing links | Always shown. |
 
 ## How a record joins an initiative
 
-An initiative starts from an authoritative record, such as a proposal page or an epic. Other records join with a stated strength.
+An initiative is a topic that starts from an authoritative record, such as a proposal page or an epic. Other records join with a stated strength.
 
 1. **Recorded** — a source links them directly, such as a sub-task or a ticket number in a pull request title.
-2. **Extracted** — text names the initiative, and the exact passage is cited.
+2. **Extracted** — text names the topic, and the exact passage is cited.
 3. **Suggested** — similarity or shared structure only. Shown apart, and never used to support a statement.
 
 ## Test organization: Apache Kafka
@@ -66,7 +84,7 @@ These are starting positions. Each needs an ADR with measurements.
 
 ## Questions the library must answer
 
-These seed the labeled set. Write and review about 50 before building retrieval.
+These seed the labeled set. Add a smaller set for the policy and finance collections. Write and review about 50 before building retrieval.
 
 1. What is Tiered Storage, and what should I read first?
 2. Why was this design chosen, and what was rejected?
@@ -76,4 +94,5 @@ These seed the labeled set. Write and review about 50 before building retrieval.
 6. Where do the documents disagree with the tickets or the code?
 7. Who wrote or reviewed the key decisions?
 8. What changed in the last month?
-9. A question with no answer in the sources, where the right response is to say so.
+9. What needs attention now, and what should I do next?
+10. A question with no answer in the sources, where the right response is to say so.
