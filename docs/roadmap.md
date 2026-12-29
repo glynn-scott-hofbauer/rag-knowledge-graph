@@ -139,3 +139,4 @@ Follow a feature across phases using the same name in each row. Open the linked 
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F08-W01 Persist source records with transactional checkpoints | [#30](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/30) |
 | [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | P1-F03-W01 Build bounded, evidence-backed explorer queries | [#21](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/21) |
 | [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | P1-F03-W02 Verify reader isolation and same-revision access revocation | [#22](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/22) |
+| [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F07-W02 Wire the bounded import into a local command with coverage reporting | [#33](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/33) |
