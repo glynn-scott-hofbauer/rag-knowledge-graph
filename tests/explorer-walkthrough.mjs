@@ -156,6 +156,7 @@ async function mouse() {
 
   await page.click('.item', '#1 Fix cart');
   await page.click('#refresh');
+  assert.match(await page.status(), /Nothing new. GitHub can take a minute|no longer available/);
   assert.equal(await page.heading(), 'src/rounding.py');
   assert.ok(!(await page.text()).includes('#1 Fix cart') && !(await page.trail()).includes('#1'));
   passed('a withdrawn PR leaves the panel, scene and trail');

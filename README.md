@@ -43,7 +43,7 @@ checkout → PR #184 → src/cart.ts → PR #171
 
 The two fictional PRs touch the same file. Nexus should show the supporting revisions and let the reader investigate why, without guessing that one change caused the other.
 
-## Phase 4 example
+## Dependency example
 
 > Which services could be affected by a change to the `units` library at version 2.1.0?
 

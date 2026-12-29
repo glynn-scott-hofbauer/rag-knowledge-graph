@@ -34,11 +34,13 @@
 
 ### Phase 3 · Ship the explorer
 
-- [ ] Serve the overview, activity panel and neighborhood queries from the indexed graph. Remove the prototype dataset from the real-data path.
-- [ ] Implement the exploration trail, search, bounded expansion, accessible list, reduced motion and distinct loading, empty, incomplete and failure states.
-- [ ] Run the release walkthrough from a clean setup. Record navigation failures, source mismatches, refresh latency and interaction performance before setting targets.
+- [x] Serve the overview, activity panel and neighborhood queries from the indexed graph. Remove the prototype dataset from the real-data path.
+- [x] Implement the exploration trail, search, bounded expansion, accessible list, reduced motion and distinct loading, empty, incomplete and failure states.
+- [x] Run the release walkthrough from a clean setup. Record navigation failures, source mismatches, refresh latency and interaction performance before setting targets.
 
 ## Release walkthrough
+
+The [Phase 3 release report](validation/phase-3-mvp.md) records the results.
 
 Use a public repository with two verified PRs touching one path. Keep a pinned test snapshot for reproducibility, and repeat the flow on a fresh import.
 
@@ -52,4 +54,4 @@ Use a public repository with two verified PRs touching one path. Keep a pinned t
 | Run the access tests on a restricted fixture | Hidden records never affect payloads, positions, counts, brightness, suggestions, history or citations |
 | Repeat via keyboard with motion disabled | The same evidence and navigation remain available |
 
-Do not require a chat assistant, dependency parser, live enterprise connector or hosted deployment to pass this walkthrough. Review what users explored before planning [Phase 4](roadmap.md#phase-4--dependency-impact-analysis).
+Do not require a chat assistant, dependency parser, live enterprise connector or hosted deployment to pass this walkthrough. Review what users explored before planning [Phase 4](roadmap.md#phase-4--knowledge-engine).
