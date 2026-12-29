@@ -1,6 +1,6 @@
 # Nexus project roadmap
 
-**Current focus** — Phase 3, connecting the explorer to indexed GitHub records, and a [live trial on Nexus itself](nexus-live.html). The first release is a 3D explorer of real GitHub activity. Technology choices and dates remain open.
+**Current focus** — Reviewing the [Phase 3 MVP](validation/phase-3-mvp.md), a [3D explorer](explorer.md) of real GitHub activity. Dates for later phases remain open.
 
 A developer opens Nexus, spots a repository with recent activity and follows a change from a pull request into the files it touched. A file leads to another pull request. Each step answers one question and offers a useful next one.
 
@@ -58,6 +58,8 @@ The first three phases build toward one product. The prototype tests navigation,
 - A labeled set of relationship tests, including explicit issue references, contradictory evidence and absent links. Keep inferred relationships separate from verified ones.
 
 **Exit test** — Complete the [MVP walkthrough](mvp-plan.md#release-walkthrough) on real indexed GitHub data. Refresh after a change and verify that the view updates without duplicates, lost context or information leaking across readers.
+
+**Verification** — The [MVP release report](validation/phase-3-mvp.md) records the walkthrough, measurements and known gaps.
 
 **Release boundary** — Ship the GitHub experience here. Additional source views, package analysis, model-assisted extraction and natural-language answers can follow. A shared file establishes overlap, not intent or causation.
 
