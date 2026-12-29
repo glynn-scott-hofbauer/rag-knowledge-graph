@@ -1,6 +1,6 @@
 # Nexus project roadmap
 
-**Current focus** — Phase 3, connecting the explorer to indexed GitHub records, and a [live trial on Nexus itself](nexus-live.html). The first release is a 3D explorer of real GitHub activity. Technology choices and dates remain open.
+**Current focus** — Reviewing the [Phase 3 MVP](validation/phase-3-mvp.md), a [3D explorer](explorer.md) of real GitHub activity. Dates for later phases remain open.
 
 A developer opens Nexus, spots a repository with recent activity and follows a change from a pull request into the files it touched. A file leads to another pull request. Each step answers one question and offers a useful next one.
 
@@ -58,6 +58,8 @@ The first three phases build toward one product. The prototype tests navigation,
 - A labeled set of relationship tests, including explicit issue references, contradictory evidence and absent links. Keep inferred relationships separate from verified ones.
 
 **Exit test** — Complete the [MVP walkthrough](mvp-plan.md#release-walkthrough) on real indexed GitHub data. Refresh after a change and verify that the view updates without duplicates, lost context or information leaking across readers.
+
+**Verification** — The [MVP release report](validation/phase-3-mvp.md) records the walkthrough, measurements and known gaps.
 
 **Release boundary** — Ship the GitHub experience here. Additional source views, package analysis, model-assisted extraction and natural-language answers can follow. A shared file establishes overlap, not intent or causation.
 
@@ -148,3 +150,4 @@ Follow a feature across phases using the same name in each row. Open the linked 
 | [Phase 3 — Connected knowledge](#phase-3--connected-knowledge-and-3d-explorer-mvp) | 3D GitHub explorer | P3-F11-W01 Answer explorer queries from the imported GitHub database | [#43](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/43) |
 | [Phase 3 — Connected knowledge](#phase-3--connected-knowledge-and-3d-explorer-mvp) | 3D GitHub explorer | P3-F12-W01–W03 Open the 3D explorer on indexed data, with search, trail, list and refresh | [#44](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/44) |
 | [Phase 3 — Connected knowledge](#phase-3--connected-knowledge-and-3d-explorer-mvp) | 3D GitHub explorer | P3-F11-W02 Resolve explicit issue references and label uncertain links | [#45](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/45) |
+| [Phase 3 — Connected knowledge](#phase-3--connected-knowledge-and-3d-explorer-mvp) | 3D GitHub explorer | P3-F13-W01 Run the MVP release walkthrough and record the result | [#46](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/46) |

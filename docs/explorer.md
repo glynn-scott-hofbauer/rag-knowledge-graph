@@ -22,7 +22,7 @@ Search finds visible repositories, pull requests, issues, files and commit IDs o
 
 ## Refresh and coverage
 
-**Refresh** re-reads every imported repository from GitHub using the limits from its last import. Anonymous access allows 60 requests an hour. After an interruption the saved records stay, labeled stale. `Incomplete` means the import left something out, so an empty result does not prove there is no other change. Pull requests that GitHub reports missing leave the page and trail on refresh.
+**Refresh** re-reads every imported repository from GitHub using the limits from its last import. Anonymous access allows 60 requests an hour, and GitHub can serve a copy up to a minute old. After an interruption the saved records stay, labeled stale. `Incomplete` means the import left something out, so an empty result does not prove there is no other change. Pull requests that GitHub reports missing leave the page and trail on refresh.
 
 ## Issue links
 
