@@ -1,6 +1,6 @@
 # Nexus project roadmap
 
-**Current focus** — Phase 1 implementation and a [live trial on Nexus itself](nexus-live.html). The first release is a 3D explorer of real GitHub activity. Technology choices and dates remain open.
+**Current focus** — Phase 3, connecting the explorer to indexed GitHub records, and a [live trial on Nexus itself](nexus-live.html). The first release is a 3D explorer of real GitHub activity. Technology choices and dates remain open.
 
 A developer opens Nexus, spots a repository with recent activity and follows a change from a pull request into the files it touched. A file leads to another pull request. Each step answers one question and offers a useful next one.
 
@@ -145,3 +145,4 @@ Follow a feature across phases using the same name in each row. Open the linked 
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F08-W02 Resume incremental refresh after interruption and rate limits | [#34](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/34) |
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F08-W03 Reconcile deleted and inaccessible public records | [#35](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/35) |
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F10-W01 Run the Phase 2 exit test on two public repositories | [#36](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/36) |
+| [Phase 3 — Connected knowledge](#phase-3--connected-knowledge-and-3d-explorer-mvp) | 3D GitHub explorer | P3-F11-W01 Answer explorer queries from the imported GitHub database | [#43](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/43) |
