@@ -76,7 +76,7 @@ A truncated PR is still emitted. Its `metadata` has `commitsComplete` and `chang
 
 ## Boundary for storage and integration (#26)
 
-The adapter emits records only. The caller owns sequence numbers, `Change` and `Batch` construction, checkpoints and publication through the store from [#24](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/issues/24).
+The adapter emits normalized records and explicit reconciliation observations. The caller owns sequence numbers, `Change` and `Batch` construction, checkpoints and publication through the store from [#24](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/issues/24).
 
 - Wrap records as `upsert` changes in the order given.
 - Never derive a deletion or revocation from a missing record. The window is partial by design.
@@ -86,7 +86,7 @@ The adapter emits records only. The caller owns sequence numbers, `Change` and `
 - `permissions` is assigned by the caller. A public source grants no Nexus reader by itself.
 - Persist coverage and `limits` separately from progress. These coverage rows are not the explorer's query `Coverage` declarations.
 
-The requests are not an atomic snapshot. The head check can detect a moved branch, but it cannot verify the file list against a head. The [refresh command](github-import.md#refresh-and-resume) reuses complete stored detail records for matching PR summaries. Conditional requests and reconciliation remain open.
+The requests are not an atomic snapshot. The head check can detect a moved branch, but it cannot verify the file list against a head. The [refresh command](github-import.md#refresh-and-resume) reuses complete stored detail records for matching PR summaries. Conditional requests remain open. See [reconciliation](github-import.md#reconciliation) for the bounded missing-PR confirmation check.
 
 ## Checks
 

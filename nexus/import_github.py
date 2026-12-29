@@ -4,13 +4,13 @@ import argparse
 import json
 import sqlite3
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .connector import Batch, Change
-from .contracts import Scope, SourceRecord
+from .contracts import JSON, Scope, SourceKey, SourceRecord
 from .github import GitHubError, ImportResult, Limits, import_repository
 from .source_store import SourceSnapshot, SourceStore
 
@@ -58,6 +58,23 @@ def _replaces(stored: SourceRecord | None, incoming: SourceRecord) -> bool:
     )
 
 
+def _commit_keys(record: SourceRecord | None) -> set[SourceKey]:
+    if record is None or record.kind != "pull_request" or not isinstance(record.content, Mapping):
+        return set()
+    repository = record.content.get("repositoryId")
+    shas = record.content.get("commits")
+    if not isinstance(repository, str) or not isinstance(shas, tuple):
+        return set()
+    return {(*record.key[:2], f"{repository}@{sha}") for sha in shas if isinstance(sha, str)}
+
+
+def _commit_batch(
+    store: SourceStore, scope: Scope, after: int, changes: list[Change], report: JSON,
+) -> None:
+    end = after + len(changes)
+    store.apply(scope, after, max(1, len(changes)), Batch(tuple(changes), end, True), report=report)
+
+
 def run_import(
     store: SourceStore, repo: str, scope: Scope, limits: Limits,
     *, fetch: Callable[..., ImportResult] = import_repository, refresh: bool = False,
@@ -66,25 +83,39 @@ def run_import(
     before = store.snapshot(scope)
     originals = {record.key: record for record in before.records}
     repo_id = next((r.key[-1] for r in before.records if r.kind == "repository"), None)
-    if isinstance(before.report, dict):
-        retry_at = before.report.get("retry_at")
+    prior_report = before.report if isinstance(before.report, dict) else {}
+    scope_unavailable = prior_report.get("scope_status") == "unavailable"
+    if repo_id is None and isinstance(prior_report.get("repository_id"), str):
+        repo_id = prior_report["repository_id"]
+    if prior_report:
+        retry_at = prior_report.get("retry_at")
         if isinstance(retry_at, str) and clock() < datetime.fromisoformat(retry_at):
             return {"status": "paused", "failure": before.report["failure"],
                     "coverage_complete": False, "retry_at": retry_at,
+                    "scope_status": "unavailable" if scope_unavailable else "stale",
                     "retained_checkpoint": before.progress.checkpoint}
 
     options = {"reusable_records": originals} if refresh else {}
     try:
-        result = fetch(repo, scope=scope, expected_repository_id=repo_id, limits=limits, **options)
+        result = fetch(repo, scope=scope, expected_repository_id=repo_id, limits=limits,
+                       known_records=originals, **options)
     except GitHubError as error:
         failure = {"status": "failed", "failure": error.code, "coverage_complete": False,
                    "limits": asdict(limits), "reset_at": error.reset_at, "retry_after": error.retry_after,
                    "retained_checkpoint": before.progress.checkpoint}
+        after = before.progress.checkpoint
+        if error.code in {"inaccessible", "unsupported_scope"} and (repo_id or originals):
+            failure.update(status="unavailable", scope_status="unavailable", repository_id=repo_id,
+                           withdrawn=len(originals))
+            removals = [Change(after + index, key, "delete")
+                        for index, key in enumerate(sorted(originals), 1)]
+            _commit_batch(store, scope, after, removals, failure)
+            return {**failure, **_rows(store.snapshot(scope))}
+        failure["scope_status"] = "unavailable" if scope_unavailable else "stale"
         if refresh and error.code in _RETRYABLE:
             retry_at = _retry_at(error.code, error.reset_at, error.retry_after, clock())
-            failure.update(status="paused", retry_at=retry_at)
-            after = before.progress.checkpoint
-            store.apply(scope, after, 1, Batch((), after, True), report=failure)
+            failure.update(status="paused", retry_at=retry_at, repository_id=repo_id)
+            _commit_batch(store, scope, after, [], failure)
         return failure
 
     attempt = {
@@ -95,26 +126,43 @@ def run_import(
         "reused_pull_requests": result.reused_pull_requests,
     }
     if result.failure and not (refresh and result.failure in _RETRYABLE):
-        return {"status": "failed", **attempt, "retained_checkpoint": before.progress.checkpoint}
+        return {"status": "failed", **attempt, "retained_checkpoint": before.progress.checkpoint,
+                "scope_status": "unavailable" if scope_unavailable else "stale"}
     if result.failure:
         attempt["retry_at"] = _retry_at(result.failure, result.reset_at, result.retry_after, clock())
 
     changes = []
     retained = []
+    projected = dict(originals)
+    after = before.progress.checkpoint
+    if result.failure and (scope_unavailable or any(r.key in before.withdrawn for r in result.records)):
+        report = {**attempt, "scope_status": "unavailable" if scope_unavailable else "stale",
+                  "repository_id": repo_id}
+        _commit_batch(store, scope, after, changes, report)
+        return {"status": "paused", "upserts": 0, **_rows(store.snapshot(scope))}
     for record in result.records:
         stored = originals.get(record.key)
         if _replaces(stored, record):
-            changes.append(Change(before.progress.checkpoint + len(changes) + 1,
-                                  record.key, "upsert", record=record))
+            changes.append(Change(after + len(changes) + 1, record.key, "upsert", record=record))
+            projected[record.key] = record
         elif stored and stored.revision != record.revision:
             retained.append(record.key)
-    next_checkpoint = before.progress.checkpoint + len(changes)
+    withdrawn = set(result.unavailable_pull_requests) if result.failure is None else set()
+    for key in withdrawn:
+        projected.pop(key, None)
+    if result.failure is None:
+        remaining_commits = set().union(*(_commit_keys(record) for record in projected.values()))
+        withdrawn.update(key for key, record in projected.items()
+                          if record.kind == "commit" and key not in remaining_commits)
+    for key in sorted(withdrawn):
+        changes.append(Change(after + len(changes) + 1, key, "delete"))
+
     report = {**attempt, "retained_previous_revisions": retained,
-              "records_outside_observed_window": len(originals.keys() - {r.key for r in result.records})}
-    store.apply(scope, before.progress.checkpoint, max(1, len(changes)),
-                Batch(tuple(changes), next_checkpoint, True), report=report)
+              "withdrawn": len(withdrawn), "scope_status": "stale" if result.failure else "observed",
+              "records_outside_observed_window": len(projected.keys() - withdrawn - {r.key for r in result.records})}
+    _commit_batch(store, scope, after, changes, report)
     status = "paused" if result.failure else "committed"
-    return {"status": status, "upserts": len(changes), **_rows(store.snapshot(scope))}
+    return {"status": status, "upserts": len(changes) - len(withdrawn), **_rows(store.snapshot(scope))}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -139,7 +187,11 @@ def main(argv: list[str] | None = None) -> int:
             if args.action in {"import", "refresh"}:
                 result = run_import(store, repo, scope, limits, refresh=args.action == "refresh")
             else:
-                result = {"status": "historical", "scope": scope, **_rows(store.snapshot(scope))}
+                snapshot = store.snapshot(scope)
+                report = snapshot.report if isinstance(snapshot.report, dict) else {}
+                scope_status = report.get("scope_status")
+                status = scope_status if scope_status in {"stale", "unavailable"} else "historical"
+                result = {"status": status, "scope": scope, **_rows(snapshot)}
     except (ValueError, sqlite3.Error) as error:
         result = {"status": "failed", "failure": str(error), "coverage_complete": False}
     print(json.dumps(result, indent=2, ensure_ascii=True))

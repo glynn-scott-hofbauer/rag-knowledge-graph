@@ -67,7 +67,8 @@ class ImportTests(unittest.TestCase):
 
         failed = run_import(self.store, "example/demo", SCOPE, LIMITS, fetch=denied)
         self.assertEqual(failed["failure"], "inaccessible")
-        self.assertEqual(self.store.snapshot(SCOPE), prior)
+        self.assertEqual(failed["status"], "unavailable")
+        self.assertEqual(self.store.snapshot(SCOPE).records, ())
 
     def test_partial_pr_cannot_replace_fuller_revision_and_omission_is_not_deletion(self):
         self.run_result()
