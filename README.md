@@ -47,6 +47,10 @@ With access to all four dependency records, the expected answer is **shipping** 
 
 If the reader lacks access to the `pricing → units` record, only **shipping** should appear. The answer must omit the hidden path from counts and citations as well.
 
+## Import public GitHub records locally
+
+Use the [GitHub import CLI](docs/github-import.md) to save a bounded window of repository activity and inspect its source links, checkpoints and coverage.
+
 ## Run the offline contract tests
 
 Start in the root of a clean checkout with Python 3.11 or later. The tests use only the standard library and need no installation, credentials, network access or services.

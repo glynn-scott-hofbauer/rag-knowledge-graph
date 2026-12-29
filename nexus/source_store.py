@@ -22,11 +22,16 @@ class ImportProgress:
 class SourceSnapshot:
     progress: ImportProgress
     records: tuple[SourceRecord, ...]
+    report: JSON = None
 
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS progress (
     tenant TEXT, connector TEXT, checkpoint INTEGER NOT NULL, done INTEGER NOT NULL,
+    PRIMARY KEY (tenant, connector)
+);
+CREATE TABLE IF NOT EXISTS import_reports (
+    tenant TEXT, connector TEXT, payload TEXT NOT NULL,
     PRIMARY KEY (tenant, connector)
 );
 CREATE TABLE IF NOT EXISTS records (
@@ -121,13 +126,20 @@ class SourceStore:
                 fields = json.loads(payload)
                 fields["permissions"] = frozenset(fields["permissions"])
                 records.append(SourceRecord(key=(*scope, external_id), **fields))
-            return SourceSnapshot(progress, tuple(records))
+            report = db.execute(
+                "SELECT payload FROM import_reports WHERE tenant = ? AND connector = ?", scope
+            ).fetchone()
+            return SourceSnapshot(progress, tuple(records), json.loads(report[0]) if report else None)
 
-    def apply(self, scope: Scope, after: int, limit: int, batch: Batch) -> ImportProgress:
+    def apply(
+        self, scope: Scope, after: int, limit: int, batch: Batch, *, report: JSON = None,
+    ) -> ImportProgress:
         """Validate and commit a page or confirm the replay of a committed prefix."""
         batch.validate(scope, after, limit)
         with self._transaction(write=True) as db:
             current = _progress(db, scope)
+            if report is not None and (after != current.checkpoint or not batch.done):
+                raise ValueError("import report requires a terminal batch at the current checkpoint")
             if after > current.checkpoint:
                 raise ValueError("batch starts after the committed checkpoint")
 
@@ -162,6 +174,14 @@ class SourceStore:
                        checkpoint = excluded.checkpoint, done = excluded.done""",
                 (*scope, batch.next, batch.done),
             )
+            if report is not None:
+                db.execute(
+                    """INSERT INTO import_reports VALUES (?, ?, ?)
+                       ON CONFLICT (tenant, connector) DO UPDATE SET payload = excluded.payload""",
+                    (*scope, _encode(report)),
+                )
+            elif batch.next != current.checkpoint or batch.done != current.done:
+                db.execute("DELETE FROM import_reports WHERE tenant = ? AND connector = ?", scope)
             return ImportProgress(batch.next, batch.done)
 
     @staticmethod
