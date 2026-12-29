@@ -91,6 +91,7 @@ class ImportResult:
     failure: str | None = None  # why the import stopped early
     reset_at: str | None = None
     retry_after: int | None = None
+    reused_pull_requests: int = 0
 
     @property
     def complete(self) -> bool:
@@ -237,6 +238,7 @@ def import_repository(
     expected_repository_id: str | None = None,
     limits: Limits = Limits(),
     transport: Transport = urllib_transport,
+    reusable_records: Mapping[SourceKey, SourceRecord] | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
 ) -> ImportResult:
     """Read recent pull requests of the public repository `owner/name`.
@@ -283,6 +285,7 @@ def import_repository(
     failure: GitHubError | None = None
     pulls: list[Any] = []
     seen: set[int] = set()
+    reused = 0
     path = f"/repos/{full_name}/pulls"
 
     def cover(collection: str, parent: SourceKey, count: int, reason: str | None) -> None:
@@ -305,8 +308,21 @@ def import_repository(
         finished = 0
         for item in pulls:
             key = (*scope, f"{repository_id}#{item['number']}")
+            summary = _pull_summary(item, repository_id)
+            cached = _reuse_pull(key, summary, permissions, reusable_records)
+            if cached is not None:
+                record, commits = cached
+                for commit in commits:
+                    records.setdefault(commit.key, commit)
+                records[record.key] = record
+                for collection, field in (("commits", "commits"), ("changed_paths", "changes")):
+                    coverage.append(SourceCoverage(collection, key, True,
+                                                   len(record.content[field]), record.observed_at))
+                finished += 1
+                reused += 1
+                continue
             record, commits, gaps = _pull_request(
-                session, item, key, repository_id, web, path, permissions)
+                session, summary, key, repository_id, web, path, permissions)
             # Publish a pull request only after both of its lists were read.
             for commit in commits:
                 records.setdefault(commit.key, commit)
@@ -330,22 +346,61 @@ def import_repository(
         session.requests, started, session.now(),
         failure.code if failure else None,
         failure.reset_at if failure else None,
-        failure.retry_after if failure else None)
+        failure.retry_after if failure else None, reused)
 
 
-def _pull_request(
-    session: _Session, item: Any, key: SourceKey, repository_id: str, web: str,
-    path: str, permissions: frozenset[str],
-) -> tuple[SourceRecord, list[SourceRecord], list[tuple[str, int, str | None]]]:
-    number = item["number"]
+def _pull_summary(item: Any, repository_id: str) -> dict[str, Any]:
     if str(item["base"]["repo"]["id"]) != repository_id:
         raise ValueError("pull request belongs to another repository")
-    head = _sha(item["head"]["sha"])
     state = item["state"]
     if state not in ("open", "closed"):
         raise ValueError("unknown pull request state")
     merged_at = None if item["merged_at"] is None else _time(item["merged_at"])
-    updated = _time(item["updated_at"])
+    return {
+        "repositoryId": repository_id,
+        "number": _positive(item["number"]),
+        "title": _string(item["title"]),
+        "author": _login(item["user"]),
+        "state": "merged" if merged_at else state,
+        "createdAt": _time(item["created_at"]),
+        "updatedAt": _time(item["updated_at"]),
+        "mergedAt": merged_at,
+        "headRevision": _sha(item["head"]["sha"]),
+        "baseRevision": _sha(item["base"]["sha"]),
+    }
+
+
+def _reuse_pull(
+    key: SourceKey, summary: Mapping[str, Any], permissions: frozenset[str],
+    saved: Mapping[SourceKey, SourceRecord] | None,
+) -> tuple[SourceRecord, list[SourceRecord]] | None:
+    if saved is None:
+        return None
+    record = saved.get(key)
+    if (record is None or record.kind != "pull_request" or record.permissions != permissions
+            or record.metadata.get("commitsComplete") is not True
+            or record.metadata.get("changedPathsComplete") is not True
+            or not isinstance(record.content, Mapping)
+            or any(record.content.get(field) != value for field, value in summary.items())):
+        return None
+    shas = record.content.get("commits")
+    if not isinstance(shas, tuple) or not isinstance(record.content.get("changes"), tuple):
+        return None
+    commits = []
+    for sha in shas:
+        commit = saved.get((*key[:2], f"{summary['repositoryId']}@{sha}"))
+        if commit is None or commit.kind != "commit" or commit.permissions != permissions:
+            return None
+        commits.append(commit)
+    return record, commits
+
+
+def _pull_request(
+    session: _Session, summary: dict[str, Any], key: SourceKey, repository_id: str, web: str,
+    path: str, permissions: frozenset[str],
+) -> tuple[SourceRecord, list[SourceRecord], list[tuple[str, int, str | None]]]:
+    number = summary["number"]
+    head = summary["headRevision"]
     uri = f"{web}/pull/{number}"
     limits = session.limits
 
@@ -387,23 +442,14 @@ def _pull_request(
         changes[name] = change
 
     content = {
-        "repositoryId": repository_id,
-        "number": number,
-        "title": _string(item["title"]),
-        "author": _login(item["user"]),
-        "state": "merged" if merged_at else state,
-        "createdAt": _time(item["created_at"]),
-        "updatedAt": updated,
-        "mergedAt": merged_at,
-        "headRevision": head,
-        "baseRevision": _sha(item["base"]["sha"]),
+        **summary,
         "commits": list(commits),
         "changes": list(changes.values()),
         "commitsUri": uri + "/commits",
         "filesUri": uri + "/files",
     }
     record = SourceRecord(
-        key, "pull_request", uri, _digest(content), updated, session.now(), content,
+        key, "pull_request", uri, _digest(content), summary["updatedAt"], session.now(), content,
         {"commitsComplete": commit_gap is None, "changedPathsComplete": file_gap is None},
         permissions)
     gaps = [("commits", len(commits), commit_gap), ("changed_paths", len(changes), file_gap)]
