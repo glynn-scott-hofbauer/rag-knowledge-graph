@@ -44,6 +44,8 @@ The first three phases build toward one product. The prototype tests navigation,
 
 **Exit test** — Import two public repositories and check selected records against GitHub. Interrupt and resume an import. Replay a batch and simulate a change, deletion and access loss. Compare visible records with a clean import of the final snapshot.
 
+**Verification** — The [Phase 2 exit report](validation/phase-2-exit.md) records the two public imports and the repeatable failure and recovery checks.
+
 ## Phase 3 — Connected knowledge and 3D explorer MVP
 
 **Outcome** — Someone unfamiliar with a repository can find what changed recently, inspect the evidence and discover related work without knowing what to search for.
@@ -142,3 +144,4 @@ Follow a feature across phases using the same name in each row. Open the linked 
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F07-W02 Wire the bounded import into a local command with coverage reporting | [#33](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/33) |
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F08-W02 Resume incremental refresh after interruption and rate limits | [#34](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/34) |
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F08-W03 Reconcile deleted and inaccessible public records | [#35](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/35) |
+| [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F10-W01 Run the Phase 2 exit test on two public repositories | [#36](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/36) |
