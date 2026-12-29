@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .connector import Batch, Change
-from .contracts import JSON, Scope, SourceRecord, _parts, _text
+from .contracts import JSON, Scope, SourceKey, SourceRecord, _parts, _text
 
 
 @dataclass(frozen=True)
@@ -23,6 +23,7 @@ class SourceSnapshot:
     progress: ImportProgress
     records: tuple[SourceRecord, ...]
     report: JSON = None
+    withdrawn: frozenset[SourceKey] = frozenset()
 
 
 _SCHEMA = """
@@ -33,6 +34,10 @@ CREATE TABLE IF NOT EXISTS progress (
 CREATE TABLE IF NOT EXISTS import_reports (
     tenant TEXT, connector TEXT, payload TEXT NOT NULL,
     PRIMARY KEY (tenant, connector)
+);
+CREATE TABLE IF NOT EXISTS withdrawn_records (
+    tenant TEXT, connector TEXT, external_id TEXT,
+    PRIMARY KEY (tenant, connector, external_id)
 );
 CREATE TABLE IF NOT EXISTS records (
     tenant TEXT, connector TEXT, external_id TEXT, payload TEXT NOT NULL,
@@ -129,7 +134,11 @@ class SourceStore:
             report = db.execute(
                 "SELECT payload FROM import_reports WHERE tenant = ? AND connector = ?", scope
             ).fetchone()
-            return SourceSnapshot(progress, tuple(records), json.loads(report[0]) if report else None)
+            withdrawn = db.execute(
+                "SELECT external_id FROM withdrawn_records WHERE tenant = ? AND connector = ?", scope
+            )
+            return SourceSnapshot(progress, tuple(records), json.loads(report[0]) if report else None,
+                                  frozenset((*scope, row[0]) for row in withdrawn))
 
     def apply(
         self, scope: Scope, after: int, limit: int, batch: Batch, *, report: JSON = None,
@@ -208,6 +217,10 @@ class SourceStore:
                        payload = excluded.payload""",
                 (*change.key, _encode(payload)),
             )
+            db.execute(
+                "DELETE FROM withdrawn_records WHERE tenant = ? AND connector = ? AND external_id = ?",
+                change.key,
+            )
         elif change.op == "permissions":
             assert change.allow is not None
             row = db.execute(
@@ -228,3 +241,4 @@ class SourceStore:
                 "DELETE FROM records WHERE tenant = ? AND connector = ? AND external_id = ?",
                 change.key,
             )
+            db.execute("INSERT OR IGNORE INTO withdrawn_records VALUES (?, ?, ?)", change.key)

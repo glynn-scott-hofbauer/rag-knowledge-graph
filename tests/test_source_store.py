@@ -103,7 +103,7 @@ store.apply(scope, snapshot.progress.checkpoint, 1, Batch((change,), 2, True))
             self.store.apply(self.scope, 0, 2, Batch((altered, removed), 2, True))
         self.assertEqual(self.store.snapshot(self.scope).records, (self.record,))
         self.store.apply(self.scope, 0, 2, Batch((self.created, removed), 2, True))
-        self.assertEqual(self.store.snapshot(self.scope), SourceSnapshot(ImportProgress(2, True), ()))
+        self.assertEqual(self.store.snapshot(self.scope), SourceSnapshot(ImportProgress(2, True), (), withdrawn=frozenset({self.key})))
         with self.assertRaisesRegex(ValueError, "conflicting replay"):
             self.store.apply(self.scope, 0, 1, Batch((altered,), 1, False))
 
@@ -114,7 +114,7 @@ store.apply(scope, snapshot.progress.checkpoint, 1, Batch((change,), 2, True))
         different = replace(self.record, content={"sections": ["time off", {"published": 1, "offset": 0.0}]})
         with self.assertRaisesRegex(ValueError, "conflicting content"):
             reopened.apply(self.scope, 2, 1, Batch((Change(3, self.key, "upsert", different),), 3, True))
-        self.assertEqual(reopened.snapshot(self.scope), SourceSnapshot(ImportProgress(2, True), ()))
+        self.assertEqual(reopened.snapshot(self.scope), SourceSnapshot(ImportProgress(2, True), (), withdrawn=frozenset({self.key})))
         restored = replace(self.record, content={"sections": ["time off", {"offset": 0.0, "published": True}]},
                            permissions=frozenset({"sam"}))
         reopened.apply(self.scope, 2, 1, Batch((Change(3, self.key, "upsert", restored),), 3, True))

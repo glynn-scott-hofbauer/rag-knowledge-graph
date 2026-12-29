@@ -44,11 +44,12 @@ class GitHubError(Exception):
     """A fixed code. Provider messages and response bodies are never attached."""
 
     def __init__(self, code: str, *, reset_at: str | None = None,
-                 retry_after: int | None = None):
+                 retry_after: int | None = None, http_status: int | None = None):
         super().__init__(code)
         self.code = code
         self.reset_at = reset_at
         self.retry_after = retry_after
+        self.http_status = http_status
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,7 @@ class ImportResult:
     reset_at: str | None = None
     retry_after: int | None = None
     reused_pull_requests: int = 0
+    unavailable_pull_requests: tuple[SourceKey, ...] = ()
 
     @property
     def complete(self) -> bool:
@@ -201,7 +203,7 @@ class _Session:
                 raise GitHubError("unsupported_scope")
             if status in (401, 403, 404, 410, 451):
                 # 410 also signals a retired API version. Neither yields data.
-                raise GitHubError("inaccessible")
+                raise GitHubError("inaccessible", http_status=status)
             raise GitHubError("unavailable" if status >= 500 else "invalid_response")
         if len(reply.body) > MAX_BODY_BYTES:
             raise GitHubError("invalid_response")
@@ -239,6 +241,7 @@ def import_repository(
     limits: Limits = Limits(),
     transport: Transport = urllib_transport,
     reusable_records: Mapping[SourceKey, SourceRecord] | None = None,
+    known_records: Mapping[SourceKey, SourceRecord] | None = None,
     clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
 ) -> ImportResult:
     """Read recent pull requests of the public repository `owner/name`.
@@ -286,6 +289,7 @@ def import_repository(
     pulls: list[Any] = []
     seen: set[int] = set()
     reused = 0
+    unavailable: list[SourceKey] = []
     path = f"/repos/{full_name}/pulls"
 
     def cover(collection: str, parent: SourceKey, count: int, reason: str | None) -> None:
@@ -330,6 +334,21 @@ def import_repository(
             for collection, count, gap in gaps:
                 cover(collection, key, count, gap)
             finished += 1
+        if reason is None and known_records:
+            for prior in known_records.values():
+                if prior.kind != "pull_request" or prior.key in records:
+                    continue
+                number = _positive(prior.content["number"])
+                if prior.key != (*scope, f"{repository_id}#{number}"):
+                    continue
+                try:
+                    session.get(f"{path}/{number}")
+                except GitHubError as error:
+                    if error.http_status != 404:
+                        raise
+                    unavailable.append(prior.key)
+                else:
+                    reason = "inconsistent"  # Listed pages missed a PR that still exists.
         cover("pull_requests", repository.key, finished, reason)
     except GitHubError as error:
         if error.code in ("inaccessible", "unsupported_scope"):
@@ -346,7 +365,8 @@ def import_repository(
         session.requests, started, session.now(),
         failure.code if failure else None,
         failure.reset_at if failure else None,
-        failure.retry_after if failure else None, reused)
+        failure.retry_after if failure else None, reused,
+        tuple(unavailable) if failure is None else ())
 
 
 def _pull_summary(item: Any, repository_id: str) -> dict[str, Any]:
