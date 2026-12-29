@@ -23,6 +23,7 @@ result = import_repository(
 | Metadata | [`GET /repos/{owner}/{repo}`](https://docs.github.com/en/rest/repos/repos#get-a-repository) | One object |
 | Recent PRs | [`GET …/pulls?state=all&sort=updated&direction=desc`](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests) | 100 per page |
 | Commit membership | [`GET …/pulls/{n}/commits`](https://docs.github.com/en/rest/pulls/pulls#list-commits-on-a-pull-request) | 100 per page, at most 250 |
+| Referenced issues | [`GET …/issues?state=all&sort=updated&direction=desc`](https://docs.github.com/en/rest/issues/issues#list-repository-issues) | One page of 100, then up to five direct reads |
 | Changed paths | [`GET …/pulls/{n}/files`](https://docs.github.com/en/rest/pulls/pulls#list-pull-requests-files) | 100 per page, at most 3,000 |
 
 | `Limits` field | Default | Ceiling |
@@ -32,7 +33,7 @@ result = import_repository(
 | `max_pages` (commits and files, each, per PR) | 1 | 30 |
 | `max_requests` | 20 | 1,000 |
 
-A full import costs at least `2 + 2 × PRs` requests. GitHub documents [60 anonymous requests an hour](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) per originating IP. Requests run one at a time and send the API version `2026-03-10`. A `Link` header with `rel="next"` signals [another page](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api). The adapter builds that URL itself. The default transport times out blocking network operations after 15 seconds and rejects bodies over 10 MB.
+A full import costs at least `2 + 2 × PRs` requests, plus one to six when a PR description refers to an issue or PR. GitHub documents [60 anonymous requests an hour](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) per originating IP. Requests run one at a time and send the API version `2026-03-10`. A `Link` header with `rel="next"` signals [another page](https://docs.github.com/en/rest/using-the-rest-api/using-pagination-in-the-rest-api). The adapter builds that URL itself. The default transport times out blocking network operations after 15 seconds and rejects bodies over 10 MB.
 
 There are no automatic retries. On `403` or `429` rate limiting, or when the remaining quota reaches zero, the import stops and reports `reset_at` or `retry_after` when GitHub supplies them. GitHub suggests [following redirects](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api). This adapter refuses them, so a renamed repository must be selected again by its new name.
 
@@ -44,11 +45,12 @@ There are no automatic retries. On `403` or `429` rate limiting, or when the rem
 | --- | --- | --- | --- |
 | `repository` | `R`, GitHub's numeric ID | Content hash | `repositoryId`, `name`, `fullName`, `description`, `defaultBranch` |
 | `commit` | `R@sha` | `sha` | `repositoryId`, `sha`, `committedAt` |
-| `pull_request` | `R#number` | Content hash | `repositoryId`, `number`, `title`, `author`, `state` (`open`, `closed`, `merged`), `createdAt`, `updatedAt`, `mergedAt`, `headRevision`, `baseRevision`, `commits`, `changes` (`path`, `changeType`, `previousPath`), `commitsUri`, `filesUri` |
+| `pull_request` | `R#number` | Content hash | `repositoryId`, `number`, `title`, `author`, `state` (`open`, `closed`, `merged`), `createdAt`, `updatedAt`, `mergedAt`, `headRevision`, `baseRevision`, `commits`, `changes` (`path`, `changeType`, `previousPath`), `commitsUri`, `filesUri`, `references` (`number`, `relation`), `referencesComplete` |
+| `issue` | `R/issues/number` | Content hash | `repositoryId`, `number`, `title`, `author`, `state`, `stateReason`, `createdAt`, `updatedAt`, `closedAt` |
 
 Each key is `(*scope, externalId)`. Each record cites its `github.com` page. `source_time` is the repository or PR update time, or the committer date. `observed_at` is the import time. A commit author's account login is in `metadata`, because an account link can change while the commit ID stays fixed. `author` is null when GitHub links no account.
 
-PR descriptions, commit messages, names, email addresses, patches, file contents, blob links and response objects are discarded. Titles, paths and repository descriptions are untrusted text.
+PR descriptions are read only for [explicit issue references](adr/0009-issue-references.md) and then discarded. Issue descriptions, commit messages, names, email addresses, patches, file contents, blob links and response objects are discarded. Titles, paths and repository descriptions are untrusted text.
 
 ## Failures and coverage
 
@@ -62,7 +64,7 @@ PR descriptions, commit messages, names, email addresses, patches, file contents
 
 After the repository is verified, `rate_limited`, `unavailable`, `invalid_response` and `request_limit` return a result with `failure` set. It holds only PRs whose commit and file lists both finished within the limits.
 
-`coverage` describes `pull_requests` for the repository and `commits` and `changed_paths` for each emitted PR. `complete` is true only when every list reached its end and nothing failed.
+`coverage` describes `pull_requests` for the repository and `commits` and `changed_paths` for each emitted PR, and `issues` for each PR with references. `complete` is true only when every list reached its end and nothing failed.
 
 | Reason | Meaning |
 | --- | --- |

@@ -52,9 +52,10 @@ class IndexedExplorer(Explorer):
         return {entity: graph.freshness(entity) for entity in graph.sources if entity[2] == "repository"}
 
     def updates(self, reader: Reader) -> dict[EntityId, str]:
-        """Update time per visible PR, for telling what a refresh changed."""
+        """Update time per visible PR and issue, for telling what a refresh changed."""
         graph = self._view(reader)
-        return {entity: graph.recency(entity)[0] for entity in graph.sources if entity[2] == "pull_request"}
+        return {entity: graph.recency(entity)[0] for entity in graph.sources
+                if entity[2] in ("pull_request", "issue")}
 
     def _coverage(self, graph: "_IndexedGraph", query: str, parent: EntityId | None) -> tuple[bool, str | None]:
         if parent is None:
@@ -67,10 +68,15 @@ class IndexedExplorer(Explorer):
             return complete, graph.as_of
         if query == "neighbors" and parent[2] == "pull_request":
             source = graph.sources[parent]
-            return all(graph.detail_complete(source, c) for c in _DETAILS), graph.observed(source, "commits")
+            return (all(graph.detail_complete(source, c) for c in _DETAILS)
+                    and graph.references_complete(source, resolved=True)), graph.observed(source, "commits")
         repository = (*parent[:2], "repository", (parent[3][0],))
         complete = graph.listing_complete(repository)
-        if query == "history" or parent[2] in ("path", "commit"):
+        if parent[2] == "issue":
+            complete = complete and all(
+                graph.references_complete(source) for entity, source in graph.sources.items()
+                if entity[2] == "pull_request" and entity[:2] == parent[:2] and entity[3][0] == parent[3][0])
+        elif query == "history" or parent[2] in ("path", "commit"):
             # Any listed PR with a truncated detail list could hold another match.
             collection = "commits" if query == "neighbors" and parent[2] == "commit" else "changed_paths"
             complete = complete and all(
@@ -111,6 +117,15 @@ class _IndexedGraph(_VisibleGraph):
         row = self._rows.get((collection, source.key))
         # A PR outside the latest window keeps the completeness of its own import.
         return row is None or row["complete"] is True
+
+    def references_complete(self, source: SourceRecord, *, resolved: bool = False) -> bool:
+        """Whether a PR's references were all read and, if asked, looked up as issues."""
+        if source.content.get("referencesComplete") is not True:
+            return False
+        if not resolved or not source.content["references"]:
+            return True
+        row = self._rows.get(("issues", source.key))
+        return row is not None and row["complete"] is True
 
     def observed(self, source: SourceRecord, collection: str) -> str:
         """Last successful observation. An interrupted listing does not count as one."""

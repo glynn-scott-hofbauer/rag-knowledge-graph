@@ -1,0 +1,20 @@
+{
+  "note": "Hand-labeled fictional descriptions for lumen/checkout. closes and mentions list the expected issue numbers.",
+  "cases": [
+    {"name": "closing keyword", "text": "Closes #12", "closes": [12], "mentions": []},
+    {"name": "every keyword form", "text": "close #1 closed #2 fix #3 fixes #4 fixed #5 resolve #6 resolves: #7 RESOLVED #8", "closes": [1, 2, 3, 4, 5, 6, 7, 8], "mentions": []},
+    {"name": "keyword applies to one number", "text": "Closes #38, closes #39, #41", "closes": [38, 39], "mentions": [41]},
+    {"name": "own repository by name and URL", "text": "Fixes lumen/checkout#5 and resolves https://github.com/Lumen/Checkout/issues/6", "closes": [5, 6], "mentions": []},
+    {"name": "plain mention", "text": "Tracks #10. The rest stays in #27 (see #28).", "closes": [], "mentions": [10, 27, 28]},
+    {"name": "closure outranks a mention of the same number", "text": "Context in #9. Fixes #9", "closes": [9], "mentions": []},
+    {"name": "markdown link to our issue", "text": "Closes [the bug](https://github.com/lumen/checkout/issues/14)", "closes": [14], "mentions": []},
+    {"name": "another repository", "text": "Fixes lumen/ledger#5, https://github.com/lumen/ledger/issues/6 and other/checkout#7", "closes": [], "mentions": []},
+    {"name": "link label for another project", "text": "Changelog [#1234](https://github.com/other/tool/issues/1234) <a href=\"https://github.com/other/tool/issues/88\">#88</a>", "closes": [], "mentions": []},
+    {"name": "code and comments", "text": "`Closes #1`\n```\nfixes #2\n```\n<!-- closes #3 -->\n~~~\n#4", "closes": [], "mentions": []},
+    {"name": "file anchors and other URLs", "text": "See fixtures/answer-key.md#4, page.html#5 and https://example.com/#6", "closes": [], "mentions": []},
+    {"name": "keyword inside a word", "text": "prefixes #7 and auto-closes #8", "closes": [], "mentions": [7, 8]},
+    {"name": "not a number", "text": "#0 #abc #12abc issue 13", "closes": [], "mentions": []},
+    {"name": "similar title without a reference", "text": "Same work as the rounding issue P3-F11-W02", "closes": [], "mentions": []},
+    {"name": "empty description", "text": null, "closes": [], "mentions": []}
+  ]
+}

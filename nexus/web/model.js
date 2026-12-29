@@ -21,7 +21,7 @@ function direction(text) {
   return [r * Math.cos(a), y, r * Math.sin(a), next.next().value];
 }
 
-const REACH = {pull_request: [.2, .1], commit: [.3, .08], path: [.36, .12]};
+const REACH = {pull_request: [.2, .1], issue: [.26, .1], commit: [.3, .08], path: [.36, .12]};
 
 // A position depends on the entity's own ID and nothing else. Refreshes, other results
 // and hidden records cannot move it.
@@ -52,7 +52,7 @@ export function ago(time, now) {
 }
 
 export function shortLabel(entity) {
-  if (entity.kind === 'pull_request') return '#' + entity.number;
+  if (entity.kind === 'pull_request' || entity.kind === 'issue') return '#' + entity.number;
   if (entity.kind === 'commit') return entity.name.slice(0, 7);
   if (entity.kind === 'path') return entity.name.split('/').pop();
   return entity.name.split('/').pop();

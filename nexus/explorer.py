@@ -33,6 +33,7 @@ class Connection:
     reason: str
     citations: tuple[Citation, ...]
     detail: str | None = None  # what the source says about this one change
+    status: str = "observed"  # for a reference, how it compares with the issue
 
 
 @dataclass(frozen=True)
@@ -125,7 +126,7 @@ class Explorer:
         graph = self._view(reader)
         graph.require(entity_id)
         rows = []
-        order = {"contains": 0, "includes": 1, "changed": 2}
+        order = {"contains": 0, "includes": 1, "references": 2, "changed": 3}
         for edge in graph.edges:
             outgoing = edge.subject == entity_id
             if outgoing or edge.object == entity_id:
@@ -134,7 +135,7 @@ class Explorer:
                 rows.append((key, {"id": adjacent, "predicate": edge.predicate,
                                    "direction": "outgoing" if outgoing else "incoming",
                                    "reason": edge.reason, "citations": edge.citations,
-                                   "detail": edge.detail, "entity": graph.describe(adjacent)}))
+                                   "detail": edge.detail, "status": edge.status, "entity": graph.describe(adjacent)}))
         rows.sort(key=lambda item: item[0])
         return self._page(graph, "neighbors", (entity_id,), entity_id, rows, limit, after)
 
@@ -156,7 +157,7 @@ class Explorer:
 
 
     def search(self, reader: Reader, text: str, *, limit=20, after=None) -> Page:
-        """Find visible repositories, PRs, paths and commits by name. Matching is literal."""
+        """Find visible repositories, PRs, issues, paths and commits by name. Matching is literal."""
         graph = self._view(reader)
         if not isinstance(text, str) or not text.strip() or len(text) > 200:
             raise QueryError("invalid_request")
@@ -167,11 +168,11 @@ class Explorer:
                 known = latest.get(edge.object)
                 if known is None or graph.recency(edge.subject) > graph.recency(known.subject):
                     latest[edge.object] = edge
-        order = {"repository": 0, "pull_request": 1, "path": 2, "commit": 3}
+        order = {"repository": 0, "pull_request": 1, "issue": 2, "path": 3, "commit": 4}
         rows = []
         for entity_id, source in graph.sources.items():
             kind, entity = entity_id[2], graph.describe(entity_id)
-            if kind == "pull_request":
+            if kind in ("pull_request", "issue"):
                 haystack = f"#{entity['number']} {entity['name']}"
                 citations = (_cite(source, "/title"),)
             elif kind == "commit":
@@ -209,6 +210,23 @@ def _change_detail(change: Mapping[str, Any]) -> str | None:
     return f"{change.get('changeType')} from {previous}" if previous else change.get("changeType")
 
 
+def _compare(relation: str, pull: Mapping[str, Any], issue: Mapping[str, Any]) -> tuple[str, str]:
+    """Set the PR's statement beside the issue's own state. Neither is treated as the cause."""
+    if relation == "mentions":
+        return "mentioned", "A mention does not show that the work is done."
+    if pull["state"] == "open":
+        return "pending", "The pull request has not merged yet."
+    if pull["state"] != "merged":
+        return "conflicting", "The pull request was closed without merging."
+    if issue["state"] == "open":
+        return "conflicting", "The pull request merged, but the issue is open."
+    if issue.get("stateReason") not in (None, "completed"):
+        return "conflicting", f"The issue was closed as {issue['stateReason'].replace('_', ' ')}."
+    if issue.get("closedAt") and pull.get("mergedAt") and issue["closedAt"] < pull["mergedAt"]:
+        return "conflicting", "The issue was closed before the pull request merged."
+    return "consistent", "The pull request merged and the issue is closed."
+
+
 def _sort_prs(rows: list[dict]) -> None:
     rows.sort(key=lambda row: row["id"])
     rows.sort(key=lambda row: row["updated_at"], reverse=True)
@@ -233,9 +251,12 @@ class _VisibleGraph:
             parts = (repo,)
             if source.kind == "commit":
                 parts += (data["sha"],)
-            elif source.kind == "pull_request":
+            elif source.kind in ("pull_request", "issue"):
                 parts += (data["number"],)
             self.sources[(*source.key[:2], source.kind, parts)] = source
+        for entity in [e for e in self.sources if e[2] == "issue"]:
+            if (*entity[:2], "repository", entity[3][:1]) not in self.sources:
+                del self.sources[entity]
         for pr, source in list(self.sources.items()):
             if pr[2] != "pull_request":
                 continue
@@ -254,6 +275,16 @@ class _VisibleGraph:
                     self.edges.append(Connection(pr, "includes", commit, "listed in this pull request",
                                                  (_cite(source, f"/commits/{index}", data["commitsUri"]),
                                                   _cite(self.sources[commit], "/sha"))))
+            for index, reference in enumerate(data.get("references", ())):
+                issue = (*scope, "issue", (repo, reference["number"]))
+                if issue in self.sources:
+                    status, detail = _compare(reference["relation"], data, _content(self.sources[issue]))
+                    closes = reference["relation"] == "closes"
+                    self.edges.append(Connection(
+                        pr, "references", issue,
+                        "description says it closes this issue" if closes else "description mentions this issue",
+                        (_cite(source, f"/references/{index}"), _cite(self.sources[issue], "/state")),
+                        detail, status))
             for index, occurrence in enumerate(data["changes"]):
                 path = (*scope, "path", (repo, occurrence["path"]))
                 self.sources.setdefault(path, source)
@@ -262,8 +293,8 @@ class _VisibleGraph:
                                              _change_detail(occurrence)))
 
     def recency(self, entity: EntityId) -> tuple:
-        """Order PRs by update time. Other kinds carry no update time of their own."""
-        if entity[2] != "pull_request":
+        """Order PRs and issues by update time. Other kinds carry no update time of their own."""
+        if entity[2] not in ("pull_request", "issue"):
             return ("",)
         return (_content(self.sources[entity])["updatedAt"], entity)
 

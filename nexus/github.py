@@ -9,12 +9,13 @@ import re
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Any
 
 from .contracts import Scope, SourceKey, SourceRecord, _parts, _permissions, _text
+from .references import read_references
 
 API = "https://api.github.com"
 API_VERSION = "2026-03-10"
@@ -23,6 +24,8 @@ TIMEOUT_SECONDS = 15
 # Documented provider maxima. Reaching one means the list may be cut short.
 FILES_CAP = 3000
 COMMITS_CAP = 250
+# Direct reads for referenced numbers that the issue list does not settle.
+MAX_ISSUE_LOOKUPS = 5
 
 _SELECTION = re.compile(r"([A-Za-z0-9](?:[A-Za-z0-9\-]{0,38}))/([A-Za-z0-9_.\-]{1,100})")
 _FILE_STATUS = {"added", "removed", "modified", "renamed", "copied", "changed", "unchanged"}
@@ -71,7 +74,7 @@ class Limits:
 class SourceCoverage:
     """Whether one collection was read to its end during this import."""
 
-    collection: str  # "pull_requests", "commits" or "changed_paths"
+    collection: str  # "pull_requests", "commits", "changed_paths" or "issues"
     parent: SourceKey
     complete: bool
     count: int
@@ -94,6 +97,7 @@ class ImportResult:
     retry_after: int | None = None
     reused_pull_requests: int = 0
     unavailable_pull_requests: tuple[SourceKey, ...] = ()
+    unavailable_issues: tuple[SourceKey, ...] = ()
 
     @property
     def complete(self) -> bool:
@@ -312,7 +316,7 @@ def import_repository(
         finished = 0
         for item in pulls:
             key = (*scope, f"{repository_id}#{item['number']}")
-            summary = _pull_summary(item, repository_id)
+            summary = _pull_summary(item, repository_id, full_name)
             cached = _reuse_pull(key, summary, permissions, reusable_records)
             if cached is not None:
                 record, commits = cached
@@ -360,21 +364,133 @@ def import_repository(
         done = sum(r.kind == "pull_request" for r in records.values())
         cover("pull_requests", repository.key, done, failure.code)
 
+    def cover_issues(settled: set[int], gap: str) -> None:
+        for key, numbers in _referenced({**(known_records or {}), **records}).items():
+            if key not in unavailable and numbers:
+                cover("issues", key, len(numbers & settled), None if numbers <= settled else gap)
+
+    gone: list[SourceKey] = []
+    if failure is None:
+        try:
+            issues, settled = _issues(session, repository, full_name, records, known_records or {},
+                                      permissions, gone)
+            records.update((issue.key, issue) for issue in issues)
+            cover_issues(settled, "item_limit")
+        except GitHubError as error:
+            if error.code in ("inaccessible", "unsupported_scope"):
+                raise
+            # Pull requests are already complete. A spent request budget only leaves issues unread.
+            if error.code == "request_limit":
+                cover_issues(set(), error.code)
+            else:
+                failure = error
+        except (KeyError, TypeError, ValueError):
+            failure = GitHubError("invalid_response")
+
     return ImportResult(
         scope, repository.key, tuple(records.values()), tuple(coverage), limits,
         session.requests, started, session.now(),
         failure.code if failure else None,
         failure.reset_at if failure else None,
         failure.retry_after if failure else None, reused,
-        tuple(unavailable) if failure is None else ())
+        tuple(unavailable) if failure is None else (),
+        tuple(gone) if failure is None else ())
 
 
-def _pull_summary(item: Any, repository_id: str) -> dict[str, Any]:
+def _referenced(records: Mapping[SourceKey, SourceRecord]) -> dict[SourceKey, set[int]]:
+    return {key: {reference["number"] for reference in record.content.get("references", ())}
+            for key, record in records.items() if record.kind == "pull_request"}
+
+
+def _issue(raw: Any, repository: SourceRecord, observed: str, permissions: frozenset[str]) -> SourceRecord:
+    number, state = _positive(raw["number"]), raw["state"]
+    if state not in ("open", "closed"):
+        raise ValueError("unknown issue state")
+    reason = raw.get("state_reason")
+    repository_id = repository.key[2]
+    content = {
+        "repositoryId": repository_id, "number": number, "title": _string(raw["title"]),
+        "author": _login(raw["user"]), "state": state,
+        "stateReason": None if reason is None else _string(reason),
+        "createdAt": _time(raw["created_at"]), "updatedAt": _time(raw["updated_at"]),
+        "closedAt": None if raw["closed_at"] is None else _time(raw["closed_at"]),
+    }
+    return SourceRecord((*repository.key[:2], f"{repository_id}/issues/{number}"), "issue",
+                        f"{repository.uri}/issues/{number}", _digest(content), content["updatedAt"],
+                        observed, content, {}, permissions)
+
+
+def _issues(
+    session: _Session, repository: SourceRecord, full_name: str,
+    records: Mapping[SourceKey, SourceRecord], known: Mapping[SourceKey, SourceRecord],
+    permissions: frozenset[str], gone: list[SourceKey],
+) -> tuple[list[SourceRecord], set[int]]:
+    """Read the issues that pull requests refer to, and say which numbers are settled.
+
+    Pull requests share the number sequence. A number that turns out to be one is settled
+    and gives no issue. Missing issues that were stored before are appended to `gone`.
+    """
+    current = {**known, **records}
+    stored = {r.content["number"]: r for r in known.values() if r.kind == "issue"}
+    wanted = set().union(*_referenced(current).values())
+    if not wanted and not stored:
+        return [], set()
+    pulls = {r.content["number"] for r in current.values() if r.kind == "pull_request"}
+    path = f"/repos/{full_name}/issues"
+    try:
+        listed, more = session.get(f"{path}?state=all&sort=updated&direction=desc&per_page=100&page=1")
+    except GitHubError as error:
+        if error.http_status != 410:
+            raise
+        gone.extend(r.key for r in stored.values())  # the repository turned its issues off
+        return [], wanted
+    if not isinstance(listed, list):
+        raise ValueError("expected a list")
+    observed = session.now()
+    settled, issues = set(pulls), []
+    for raw in listed:
+        number = _positive(raw["number"])
+        settled.add(number)
+        if number in wanted and "pull_request" not in raw:
+            issues.append(_issue(raw, repository, observed, permissions))
+    if more:
+        settled |= stored.keys()  # not among the latest updates, so the stored copy stands
+        pending = wanted - settled
+    else:
+        settled |= wanted - stored.keys()  # the whole list was read, so the number is not an issue
+        pending = stored.keys() - settled
+    closing = {ref["number"] for r in current.values() if r.kind == "pull_request"
+               for ref in r.content.get("references", ()) if ref["relation"] == "closes"}
+    for number in sorted(pending, key=lambda n: (n not in closing, n))[:MAX_ISSUE_LOOKUPS]:
+        try:
+            raw, _ = session.get(f"{path}/{number}")
+        except GitHubError as error:
+            if error.code == "request_limit":
+                break
+            # A deleted issue answers 404 or 410 and a transferred one redirects.
+            if error.http_status not in (404, 410) and error.code != "unsupported_scope":
+                raise
+            if number in stored:
+                gone.append(stored[number].key)
+        else:
+            if _positive(raw["number"]) != number:
+                raise ValueError("unexpected issue")
+            if number in wanted and "pull_request" not in raw:
+                issues.append(_issue(raw, repository, session.now(), permissions))
+        settled.add(number)
+    return issues, settled
+
+
+def _pull_summary(item: Any, repository_id: str, full_name: str) -> dict[str, Any]:
     if str(item["base"]["repo"]["id"]) != repository_id:
         raise ValueError("pull request belongs to another repository")
     state = item["state"]
     if state not in ("open", "closed"):
         raise ValueError("unknown pull request state")
+    body = item.get("body")
+    if body is not None and not isinstance(body, str):
+        raise ValueError("invalid pull request description")
+    references, complete = read_references(body, full_name)
     merged_at = None if item["merged_at"] is None else _time(item["merged_at"])
     return {
         "repositoryId": repository_id,
@@ -387,6 +503,8 @@ def _pull_summary(item: Any, repository_id: str) -> dict[str, Any]:
         "mergedAt": merged_at,
         "headRevision": _sha(item["head"]["sha"]),
         "baseRevision": _sha(item["base"]["sha"]),
+        "references": references,
+        "referencesComplete": complete,
     }
 
 
@@ -401,7 +519,8 @@ def _reuse_pull(
             or record.metadata.get("commitsComplete") is not True
             or record.metadata.get("changedPathsComplete") is not True
             or not isinstance(record.content, Mapping)
-            or any(record.content.get(field) != value for field, value in summary.items())):
+            or any(record.content.get(field) != value for field, value in summary.items()
+                   if not field.startswith("references"))):
         return None
     shas = record.content.get("commits")
     if not isinstance(shas, tuple) or not isinstance(record.content.get("changes"), tuple):
@@ -412,6 +531,11 @@ def _reuse_pull(
         if commit is None or commit.kind != "commit" or commit.permissions != permissions:
             return None
         commits.append(commit)
+    if "references" not in record.content:
+        # Saved before references were read. They come from the list, so no detail is stale.
+        content = {**summary, "commits": list(shas), "changes": [dict(c) for c in record.content["changes"]],
+                   "commitsUri": record.content["commitsUri"], "filesUri": record.content["filesUri"]}
+        record = replace(record, revision=_digest(content), content=content)
     return record, commits
 
 

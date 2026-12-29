@@ -14,6 +14,11 @@ from nexus.serve import LocalApi, handler
 from nexus.source_store import SourceStore
 from tests.test_github import SHA_A, SHA_B, Script, changed, commit, pull, repo, status
 
+def issue(number, title, state="open", **changes):
+    return {"number": number, "title": title, "state": state, "state_reason": None, "user": {"login": "mira"},
+            "created_at": "2026-12-01T10:00:00Z", "updated_at": "2026-12-02T10:00:00Z", "closed_at": None, **changes}
+
+
 HOSTILE = "<img src=x onerror=document.title='pwned'>"
 
 
@@ -25,10 +30,11 @@ def github(step=0):
         route = f"/repos/lumen/{name}"
         base = {"sha": "c" * 40, "repo": {"id": number}}
         prs = [pull(2, title="Round tax per line", base=base, state="open", merged_at=None,
-                    updated_at="2026-12-05T10:00:00Z"),
-               pull(1, title="Fix cart rounding", base=base, head={"sha": SHA_A})]
+                    updated_at="2026-12-05T10:00:00Z", body="Closes #10. Context in #11."),
+               pull(1, title="Fix cart rounding", base=base, head={"sha": SHA_A}, body="Fixes #11")]
         script.routes.update({
             route: repo(id=number, name=name, full_name=f"lumen/{name}", description=f"Fictional {name} service"),
+            route + "/issues": [[issue(10, "Tax differs by a cent"), issue(11, "Cart total is wrong")]],
             route + "/pulls/2/commits": [[commit(SHA_B)]],
             route + "/pulls/2/files": [[changed("src/rounding.py"), changed("README.md"),
                                         *(changed(f"src/part_{i:02}.py", "added") for i in range(24))]],

@@ -76,6 +76,13 @@ def _commit_keys(record: SourceRecord | None) -> set[SourceKey]:
     return {(*record.key[:2], f"{repository}@{sha}") for sha in shas if isinstance(sha, str)}
 
 
+def _issue_keys(record: SourceRecord) -> set[SourceKey]:
+    if record.kind != "pull_request" or not isinstance(record.content, Mapping):
+        return set()
+    return {(*record.key[:2], f"{record.content['repositoryId']}/issues/{reference['number']}")
+            for reference in record.content.get("references", ())}
+
+
 def _commit_batch(
     store: SourceStore, scope: Scope, after: int, changes: list[Change], report: JSON,
 ) -> None:
@@ -156,13 +163,17 @@ def run_import(
             projected[record.key] = record
         elif stored and stored.revision != record.revision:
             retained.append(record.key)
-    withdrawn = set(result.unavailable_pull_requests) if result.failure is None else set()
+    withdrawn = {*result.unavailable_pull_requests, *result.unavailable_issues} if result.failure is None else set()
     for key in withdrawn:
         projected.pop(key, None)
     if result.failure is None:
         remaining_commits = set().union(*(_commit_keys(record) for record in projected.values()))
         withdrawn.update(key for key, record in projected.items()
                           if record.kind == "commit" and key not in remaining_commits)
+        # An issue is kept only while a stored pull request refers to it.
+        remaining_issues = set().union(*(_issue_keys(record) for record in projected.values()))
+        withdrawn.update(key for key, record in projected.items()
+                          if record.kind == "issue" and key not in remaining_issues)
     # Grants apply to the whole scope, including records this window did not re-read
     # and revisions that a truncated read could not replace.
     for key, record in sorted(projected.items()):
