@@ -134,3 +134,4 @@ Follow a feature across phases using the same name in each row. Open the linked 
 | [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | P1-F04-W02 Support the same exploration journey by keyboard and list | [#16](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/16) |
 | [Phase 2 — Source ingestion](#phase-2--source-ingestion) | 3D GitHub explorer | P2-F06-W01 Explore Nexus’s own GitHub activity and copy navigation trails | [#18](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/18) |
 | [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | P1-F02-W02 Load the offline reference fixtures | [#19](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/19) |
+| [Phase 1 — Foundation](#phase-1--foundation) | 3D GitHub explorer | P1-F03-W01 Build bounded, evidence-backed explorer queries | [#21](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/21) |
