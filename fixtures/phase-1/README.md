@@ -1,0 +1,30 @@
+# Phase 1 fictional reference
+
+Human-readable history and hand-checked answer key for **Phase 1 — Foundation**, feature **3D GitHub explorer**, work item **P1-F02-W01**.
+
+This folder is the source of truth for later encoding and query tests. It is independent of query implementation and machine file format. All names, hosts, people and records are fictional.
+
+| Document | Purpose |
+| --- | --- |
+| [history.md](history.md) | Snapshot, readers, repositories, pull requests, commits, paths, edges, evidence and the unsupported claim |
+| [answer-key.md](answer-key.md) | Expected ordered results, counts and citations for the four design queries and three readers |
+
+## Story
+
+The README exploration path is:
+
+```text
+checkout → PR #184 → src/cart.ts → PR #171
+                   ↘ commit b7ac091
+```
+
+A full reader can follow that path. A restricted reader can open checkout PR `184` and `src/cart.ts`, and sees no trace of PR `171`. A shared path means “also changed this path”. It does not mean one change caused the other.
+
+## How to check this reference
+
+1. Read [history.md](history.md) from the snapshot constants through the edge list.
+2. Follow each source locator and confirm the revision, time and permission scope.
+3. Compare [answer-key.md](answer-key.md) with those records for the full reader, the restricted reader and the unknown reader.
+4. Confirm that storefront PR `184` and storefront `src/cart.ts` stay separate from checkout, that ledger remains visible while quiet, that the storefront tie breaks by pull-request number, and that the unsupported `caused_by` claim never appears in results.
+
+Later issues encode these records, implement the queries and add visibility tests. This reference does not load a connector or run those queries.
