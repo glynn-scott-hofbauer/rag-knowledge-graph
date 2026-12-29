@@ -39,6 +39,18 @@ With access to all four dependency records, the expected answer is **shipping** 
 
 If the reader lacks access to the `pricing → units` record, only **shipping** should appear. The answer must omit the hidden path from counts and citations as well.
 
+## Run the offline contract tests
+
+Start in the root of a clean checkout with Python 3.11 or later. The tests use only the standard library and need no installation, credentials, network access or services.
+
+```sh
+python3 -m unittest discover
+```
+
+Expect a nonzero test count and `OK`. To isolate the interpreter on macOS or Linux, run `python3 -m venv --without-pip .venv` and `source .venv/bin/activate` before running the same command.
+
+The [version 1 contracts](nexus/contracts.py) and [connector protocol](nexus/connector.py) follow the [offline design](docs/system-design-v0.1.md#generic-contracts). The [tests](tests/) use small examples from the [fictional history](fixtures/phase-1/history.md), a museum policy and scripted connector pages. They verify source grants and evidence references. Loading the complete fixture and comparing query results for different readers are separate steps.
+
 ## Contributing
 
 The [roadmap work index](docs/roadmap.md#work-index) links each change to its phase, feature and pull request into `main`. See the [coding agent instructions](AGENTS.md) for the review workflow.
