@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus · GitHub explorer concept</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#dae5f7);font:14px var(--font-sans,system-ui,sans-serif)}
+button{cursor:pointer;font:inherit;color:inherit;border:none;background:transparent;padding:0}
+button:focus-visible{outline:2px solid #66e8dd;outline-offset:2px}
+main{max-width:1180px;margin:auto}
+.scene{background:radial-gradient(ellipse at 30% 45%,#11213b,#080e20 58%,#060b18);color:#e6edff;border-radius:var(--radius,16px);overflow:hidden;padding:16px}
+header,nav,.tools,.brand,.intro,footer,.controls,.item,.hint{display:flex;align-items:center;gap:9px}
+header,footer,.intro{justify-content:space-between}
+.brand{letter-spacing:3px;font-size:14px;font-weight:700}
+.sub,.eyebrow,.tag,.label{font:11px var(--font-mono,ui-monospace,monospace)}
+.sub{color:#a7b6d0;letter-spacing:0}
+.tools button,nav button{border-radius:6px;padding:5px 7px;color:#cedaf1;font-size:12px}
+.tools button{border:1px solid #263954;min-width:29px;background:#101a30}
+.tools button:hover,nav button:hover,.item:hover{background:#1a2b44}
+button:disabled{opacity:.38;cursor:default}
+nav{margin:14px 0 0;gap:3px;white-space:nowrap;overflow:auto;scrollbar-width:thin;color:#758cad}
+nav button:last-child{color:#6ce4db}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(232px,32%);gap:8px;align-items:center}
+#world{height:clamp(398px,51vw,560px);position:relative;isolation:isolate}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.node{position:absolute;transform:translate(-50%,-50%);font:500 11px var(--font-mono,monospace);background:#071226e8;white-space:nowrap;border:1px solid #384a67;border-radius:6px;padding:5px 7px;box-shadow:0 4px 15px #040c1b9e;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.node:hover,.node.active{color:#a0fff1;background:#093333;border-color:#55e3cc;box-shadow:0 0 14px #51d7c833;z-index:3}
+.node:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;background:var(--dot);box-shadow:0 0 7px var(--dot)}
+aside{padding:16px;border-radius:var(--radius,14px);border:1px solid #283951;background:#0d172bef;box-shadow:0 10px 35px #01040b55;min-width:0}
+.eyebrow{color:#87a5c7;font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+h2{font-weight:600;font-size:21px;line-height:1.2;letter-spacing:-.5px;margin:9px 0 6px;overflow-wrap:anywhere}
+p{color:#a4b6ce;font-size:12px;line-height:1.5;margin:0 0 16px}
+.item{width:100%;padding:11px 0;text-align:left;justify-content:space-between;border-top:1px solid #21314a;font-size:13px;line-height:1.4}
+.item:hover{color:white}
+.item>span{min-width:0;overflow-wrap:anywhere}
+.item small{display:block;margin-top:4px;font-size:11px;color:#99abc5}
+.item i{font-style:normal;font-size:17px;color:#87a5c7}
+.tag{font-size:10px;padding:3px 6px;color:#6dead5;background:#103438;border-radius:4px}
+.purple{background:#2b2244;color:#c6afff}
+.label{font-size:10px;letter-spacing:1px;color:#9ab2d3;text-transform:uppercase;margin-bottom:8px}
+footer{color:#96abc9;font-size:11px;flex-wrap:wrap;margin-top:10px}
+.legend{display:inline-block;width:58px;height:4px;border-radius:3px;background:linear-gradient(90deg,#5d74c7,#ac8aef,#56f0d2)}
+@media(max-width:620px){.work{grid-template-columns:1fr}#world{height:320px}.scene{padding:12px}.brand{font-size:12px}.node{font-size:10px;padding:4px 5px}.sub{font-size:10px}.tools{gap:4px}header{flex-wrap:wrap;gap:8px}footer{gap:6px}h2{font-size:19px}.item{padding:9px 0}.tools button{min-width:25px;padding:5px}.brand svg{display:none}}
+</style>
+</head>
+<body>
+<main><div class="scene">
+<header>
+<div class="brand"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#74ecda" stroke-width="1.5"><path d="M5 16 10 4l9 6-5 10Z M5 16l14-6M10 4l4 16"/><g fill="#74ecda"><circle cx="5" cy="16" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="19" cy="10" r="2"/><circle cx="14" cy="20" r="2"/></g></svg>NEXUS <span class="sub">/ Fictional data</span></div>
+<div class="tools"><button id="back">← Back</button><button id="home">Home</button><button id="motion">Pause</button></div>
+</header>
+<nav aria-label="Exploration history" id="trail"></nav>
+<div class="work">
+<div id="world"><canvas aria-label="Rotatable 3D repository landscape. Use the labeled buttons or the list to explore."></canvas></div>
+<aside aria-live="polite" id="panel"></aside>
+</div>
+<footer><div class="hint">Quiet <span class="legend"></span> Recent activity</div><div class="controls">Drag to orbit <span class="tools"><button id="minus" aria-label="Zoom out">−</button> <button id="plus" aria-label="Zoom in">+</button></span></div></footer>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const repos=[
+ ['checkout',-.37,-.11,.94,'Cart, tax and order totals','Fix cart rounding','Handle empty carts','src/cart.ts','8m'],
+ ['edge-api',.38,-.63,.59,'Public API gateway','Retry failed requests','Limit retry attempts','src/retry.ts','27m'],
+ ['payments',.66,.11,.74,'Payment processing','Validate currency codes','Add payment retries','src/payment.ts','2h'],
+ ['storefront',-.63,-.60,.53,'Product pages and search','Keep search filters','Add sorting options','app/search.ts','4h'],
+ ['atlas-ui',-.53,.47,.71,'Design system','Fix button focus','Add keyboard shortcuts','ui/button.ts','1d'],
+ ['ledger',.29,.62,.65,'Accounting events','Trace ledger writes','Validate event IDs','lib/event.ts','3d']
+];
+const colors=['#61ffde','#76e0ef','#b198ff','#a390fb','#829ef7','#7082c7'];
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),world=$('world');
+const home={kind:'home',idx:-1,angle:0,tilt:0,zoom:1};
+let historyStack=[{...home},{...home,kind:'repo',idx:0}],running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state=()=>historyStack[historyStack.length-1];
+const pr=(i,old)=>'#'+(184+i*23-(old?13:0));
+const sha=(i,old)=>i===0&&!old?'b7ac091':(0xa7114ed+i*3215+(old?313459:0)).toString(16);
+function label(s){
+ const i=s.idx;
+ switch(s.kind){
+ case 'home':return 'Repositories';
+ case 'repo':return repos[i][0];
+ case 'pr':return pr(i,s.old);
+ case 'file':return repos[i][7];
+ default:return sha(i,s.old);
+ }
+}
+function go(kind,idx,old=false){
+ const next={...state(),kind,idx,old};
+ if(kind==='repo'){
+   if(state().kind==='repo'&&state().idx===idx)return;
+   next.angle=-Math.atan2(repos[idx][1],repos[idx][3])*.45;
+   next.tilt=repos[idx][2]*.32;
+   next.zoom=1.06;
+ }
+ historyStack.push(next);render();
+}
+function rewind(index){historyStack.length=Math.max(1,index+1);render()}
+$('home').onclick=()=>{historyStack=[{...home}];render()};
+$('back').onclick=()=>rewind(historyStack.length-2);
+$('motion').onclick=()=>{running=!running;updateMotion()};
+function updateMotion(){$('motion').textContent=running?'Pause':'Play'}
+$('minus').onclick=()=>{state().zoom=Math.max(.65,state().zoom-.15);draw()};
+$('plus').onclick=()=>{state().zoom=Math.min(1.65,state().zoom+.15);draw()};
+const nodes=repos.map((r,i)=>{
+ const b=document.createElement('button');b.className='node';b.textContent=r[0];
+ b.style.setProperty('--dot',colors[i]);b.onclick=()=>go('repo',i);world.append(b);return b
+});
+function render(){
+ const s=state(),i=s.idx,r=repos[i],old=s.old;
+ const trail=$('trail');trail.replaceChildren();
+ historyStack.forEach((h,j)=>{
+  if(j)trail.append('›');
+  const button=document.createElement('button');button.textContent=label(h);
+  button.onclick=()=>rewind(j);trail.append(button)
+ });
+ trail.scrollLeft=trail.scrollWidth;$('back').disabled=historyStack.length===1;
+ nodes.forEach((b,j)=>b.classList.toggle('active',j===i));
+ const panel=$('panel');
+ function title(type,name,info,group,badge=''){
+  panel.innerHTML='<div class="intro"><span class="eyebrow">'+type+'</span>'+badge+'</div><h2>'+name+'</h2><p>'+info+'</p><div class="label">'+group+'</div>'
+ }
+ function row(name,subtitle,action){
+  const b=document.createElement('button');b.className='item';
+  b.innerHTML='<span>'+name+'<small>'+subtitle+'</small></span><i>›</i>';b.onclick=action;panel.append(b)
+ }
+ function pull(previous){row(r[previous?6:5],pr(i,previous)+' · '+(previous?'Merged · 6d ago':'Open · '+r[8]+' ago'),()=>go('pr',i,previous))}
+ if(s.kind==='home'){
+  title('Overview','6 repositories','Choose a node to explore its activity.','Recently updated');
+  repos.forEach((a,j)=>row(a[0],a[8]+' ago',()=>go('repo',j)))
+ }else if(s.kind==='repo'){
+  title('Repository',r[0],r[4]+' · Updated '+r[8]+' ago','Recent pull requests','<span class="tag">Public</span>');
+  pull(false);pull(true);
+  row(r[7],'Touched by both pull requests',()=>go('file',i))
+ }else if(s.kind==='pr'){
+  title('Pull request '+pr(i,old),r[old?6:5],r[0]+' · '+(old?'6d':r[8])+' ago','Explore this change','<span class="tag '+(old?'purple':'')+'">'+(old?'Merged':'Open')+'</span>');
+  row(r[7],'Changed file · Explore history',()=>go('file',i,old));
+  row(sha(i,old),'Commit · Inspect revision',()=>go('commit',i,old));
+  row(r[0],'Open repository',()=>go('repo',i))
+ }else if(s.kind==='file'){
+  title('File history',r[7],r[0]+' · Same path in this repository','Pull requests touching this path');
+  pull(!old);pull(old)
+ }else{
+  title('Commit',sha(i,old),r[old?6:5]+' · '+r[0],'Associated pull request');
+  pull(old);row(r[0],'Open repository',()=>go('repo',i))
+ }
+ draw()
+}
+// Deterministic decorative mesh. Only the named buttons represent repositories.
+let seed=49;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+const points=[],edges=[],stars=Array.from({length:170},()=>[rand(),rand(),rand()]);
+for(let h of [-1,1]){
+ const start=points.length;
+ for(let j=0;j<690;j++){
+  const y=rand()*2-1,a=rand()*Math.PI*2,q=Math.sqrt(1-y*y);
+  const v=q*Math.cos(a),w=q*Math.sin(a);
+  const f=.95+.06*Math.cos(17*y+4*v)*Math.sin(12*v-5*w)+.03*Math.sin(18*w+7*y);
+  points.push([h*(.453+.48*v*f+.022*Math.sin(6*y)-.046*y*y-.036*y),y*f*.85+.07*v*v,w*f*.81-.16*y,rand()])
+ }
+ for(let j=start;j<points.length;j++){
+  let near=[];const p=points[j];
+  for(let k=start;k<j;k++){
+   const q=points[k],d=(q[0]-p[0])**2+(q[1]-p[1])**2+(q[2]-p[2])**2;
+   if(d<.046)near.push([d,k])
+  }
+  near.sort((a,b)=>a[0]-b[0]);
+  near.slice(0,4).forEach(n=>edges.push([j,n[1]]))
+ }
+}
+// Short filaments join the two hemispheres of the background mesh.
+for(let j=0;j<690;j++){
+ const [x,y,z]=points[j];
+ if(x<-.18)continue;
+ let d=.3,k=-1;
+ for(let i=690;i<points.length;i++){
+  const q=points[i],dist=(q[0]-x)**2+(q[1]-y)**2+(q[2]-z)**2;
+  if(dist<d){d=dist;k=i}
+ }
+ if(k>=0)edges.push([j,k])
+}
+let width=0,height=0,t=0,targets=[];
+function resize(){
+ width=world.clientWidth;height=world.clientHeight;
+ const d=Math.min(2,devicePixelRatio||1);
+ canvas.width=width*d;canvas.height=height*d;ctx.setTransform(d,0,0,d,0,0);draw()
+}
+function draw(){
+ if(!width)return;
+ const s=state(),az=s.angle,el=s.tilt,ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ const radius=Math.min(width*.445,height*.49)*s.zoom;
+ function project(x,y,z){
+  const u=z*ca-x*sa,v=y*ce-u*se,d=y*se+u*ce;
+  const k=radius/(1.07-d*.21);
+  return [width*.5+k*(x*ca+z*sa),height*.49+k*v,d]
+ }
+ ctx.clearRect(0,0,width,height);
+ for(const [x,y,a] of stars){ctx.fillStyle='rgba(165,205,255,'+a*.38+')';ctx.fillRect(x*width,y*height,1,1)}
+ const projected=points.map(p=>project(p[0],p[1],p[2]));
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const palette=['83,171,242','124,112,248','50,210,204'];
+ ctx.lineWidth=.65;
+ for(let j=0;j<3;j++)for(let depth=0;depth<3;depth++){
+  ctx.beginPath();
+  for(const [a,b] of edges){
+   const p=projected[a],q=projected[b];
+   if((points[a][0]>0?1:points[a][1]>0?0:2)!==j||(p[2]<0?0:p[2]<.44?1:2)!==depth)continue;
+   ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1])
+  }
+  ctx.strokeStyle='rgba('+palette[j]+','+[.09,.24,.4][depth]+')';ctx.stroke()
+ }
+ for(let i=0;i<points.length;i++){
+  const [x,y,z]=projected[i],a=points[i][3],c=palette[points[i][0]>0?1:points[i][1]>0?0:2];
+  const r=(.55+a*a*1.35)*(1+z*.5);
+  ctx.fillStyle='rgba('+c+','+(.43+z*.28+a*.24)+')';
+  ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();
+  if(a>.93){ctx.fillStyle='rgba('+c+',.07)';ctx.beginPath();ctx.arc(x,y,r*3.3,0,7);ctx.fill()}
+ }
+ const positions=repos.map(r=>project(r[1],r[2],r[3]));
+ const detail=s.kind!=='repo'&&s.kind!=='home';
+ targets=repos.map((r,i)=>({name:r[0],action:()=>go('repo',i)}));
+ if(detail){
+  const i=s.idx,src=positions[i],r=repos[i];
+  const relations=s.kind==='file'?
+   [ [pr(i,false),()=>go('pr',i,false)],[pr(i,true),()=>go('pr',i,true)] ]:
+   s.kind==='pr'?[ [r[7],()=>go('file',i,s.old)],[sha(i,s.old),()=>go('commit',i,s.old)] ]:
+   [ [pr(i,s.old),()=>go('pr',i,s.old)] ];
+  targets[i]={name:label(s),action:()=>go('repo',i)};
+  const slots=[0,1,2,3,4,5].filter(j=>j!==i);
+  // Use fixed neighbors so labels stay attached during rotation.
+  const distance=j=>Math.hypot(repos[j][1]-r[1],repos[j][2]-r[2]);
+  slots.sort((a,b)=>distance(a)-distance(b));
+  slots.forEach((j,n)=>{
+   if(n>relations.length){targets[j]=null;return}
+   const [name,action]=n===relations.length?[r[0],()=>go('repo',i)]:relations[n];
+   targets[j]={name,action};
+   const dest=positions[j];
+   ctx.strokeStyle='#62ffddbd';ctx.lineWidth=1.3;ctx.beginPath();
+   ctx.moveTo(src[0],src[1]);ctx.lineTo(dest[0],dest[1]);ctx.stroke()
+  })
+ }
+ nodes.forEach((b,i)=>{
+  const target=targets[i];b.hidden=!target;
+  if(!target)return;
+  if(b.textContent!==target.name)b.textContent=target.name;
+  b.onclick=target.action;
+  b.setAttribute('aria-label',detail&&i===s.idx?'Return to '+repos[i][0]:target.name);
+  target.x=positions[i][0];target.y=positions[i][1]
+ });
+ const occupied=[];
+ for(const i of [s.idx,...repos.map((_,j)=>j).filter(j=>j!==s.idx)]){
+  if(i<0||!targets[i])continue;
+  const [x,y]=positions[i],c=colors[i],b=nodes[i],active=i===s.idx;
+  const pulse=.5+.5*Math.sin(t*2+i),size=(active?28:17)+pulse*7/(i+1);
+  const g=ctx.createRadialGradient(x,y,0,x,y,size);
+  g.addColorStop(0,c+'be');g.addColorStop(.24,c+'55');g.addColorStop(1,c+'00');
+  ctx.fillStyle=g;ctx.fillRect(x-size,y-size,size*2,size*2);
+  ctx.fillStyle='#dcffff';ctx.beginPath();ctx.arc(x,y,active?4.4:3,0,7);ctx.fill();
+  ctx.strokeStyle=c;ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,active?10+pulse*3:6,0,7);ctx.stroke();
+  const bw=b.offsetWidth/2+2,bh=b.offsetHeight/2+2;
+  const bx=Math.max(bw,Math.min(width-bw,x));
+  let by=Math.max(bh,Math.min(height-bh,y+(y<height*.35?-25:26)));
+  for(let n=0;n<12&&occupied.some(([u,v,w])=>Math.abs(u-bx)<w+bw&&Math.abs(v-by)<bh*2);n++)
+    by=(by+bh*2>height-bh?bh:by+bh*2);
+  occupied.push([bx,by,bw]);b.style.left=bx+'px';b.style.top=by+'px';
+  ctx.strokeStyle=c+'99';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);ctx.stroke()
+ }
+ ctx.restore()
+}
+let drag=null,origin=null;
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];origin=drag};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointerup=e=>{
+ if(!origin||Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>5)return;
+ const rect=canvas.getBoundingClientRect();
+ const hit=targets.find(n=>n&&Math.hypot(n.x-e.clientX+rect.left,n.y-e.clientY+rect.top)<17);
+ if(hit)hit.action()
+};
+canvas.onpointermove=e=>{
+ if(!drag)return;
+ const s=state();s.angle+=(e.clientX-drag[0])*.009;
+ s.tilt=Math.max(-1,Math.min(1,s.tilt-(e.clientY-drag[1])*.008));
+ drag=[e.clientX,e.clientY];draw()
+};
+let last=0;
+function frame(now){
+ if(running&&now-last>48){t+=Math.min(.1,(now-last)/1000);last=now;draw()}
+ requestAnimationFrame(frame)
+}
+new ResizeObserver(resize).observe(world);updateMotion();render();resize();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
