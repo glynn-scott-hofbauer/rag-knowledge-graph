@@ -73,4 +73,4 @@ for repository in explorer.overview(LOCAL_READER).items:
 PY
 ```
 
-`incomplete` means the import window left out activity or a list was cut short. A shared path shows overlap only. The [design record](adr/0007-indexed-queries.md) covers scopes, grants and coverage. The 3D page does not read this database yet.
+`incomplete` means the import window left out activity or a list was cut short. A shared path shows overlap only. The [design record](adr/0007-indexed-queries.md) covers scopes, grants and coverage. Browse the same records in the [local explorer](explorer.md).

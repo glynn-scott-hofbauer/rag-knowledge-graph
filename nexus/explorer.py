@@ -32,6 +32,7 @@ class Connection:
     object: EntityId
     reason: str
     citations: tuple[Citation, ...]
+    detail: str | None = None  # what the source says about this one change
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ class Page:
     coverage: str
     refreshed_at: str | None
     selected: EntityId | None = None
+    entity: dict | None = None  # visible facts about the selection this page describes
 
 
 class Explorer:
@@ -94,7 +96,8 @@ class Explorer:
         complete, refreshed = self._coverage(graph, query, parent)
         return Page(tuple(row for _, row in rows[start:end]), len(rows), continuation,
                     graph.as_of, "complete" if complete else "incomplete", refreshed,
-                    parent if query == "neighbors" else None)
+                    parent if query == "neighbors" else None,
+                    graph.describe(parent) if parent is not None else None)
 
     def overview(self, reader: Reader, *, limit=20, after=None) -> Page:
         graph = self._view(reader)
@@ -130,7 +133,8 @@ class Explorer:
                 key = (order[edge.predicate], not outgoing, adjacent)
                 rows.append((key, {"id": adjacent, "predicate": edge.predicate,
                                    "direction": "outgoing" if outgoing else "incoming",
-                                   "reason": edge.reason, "citations": edge.citations}))
+                                   "reason": edge.reason, "citations": edge.citations,
+                                   "detail": edge.detail, "entity": graph.describe(adjacent)}))
         rows.sort(key=lambda item: item[0])
         return self._page(graph, "neighbors", (entity_id,), entity_id, rows, limit, after)
 
@@ -151,6 +155,44 @@ class Explorer:
                           _activity_rows(rows), limit, after)
 
 
+    def search(self, reader: Reader, text: str, *, limit=20, after=None) -> Page:
+        """Find visible repositories, PRs, paths and commits by name. Matching is literal."""
+        graph = self._view(reader)
+        if not isinstance(text, str) or not text.strip() or len(text) > 200:
+            raise QueryError("invalid_request")
+        needle = text.strip().casefold()
+        latest: dict[EntityId, Connection] = {}
+        for edge in graph.edges:
+            if edge.predicate == "changed":
+                known = latest.get(edge.object)
+                if known is None or graph.recency(edge.subject) > graph.recency(known.subject):
+                    latest[edge.object] = edge
+        order = {"repository": 0, "pull_request": 1, "path": 2, "commit": 3}
+        rows = []
+        for entity_id, source in graph.sources.items():
+            kind, entity = entity_id[2], graph.describe(entity_id)
+            if kind == "pull_request":
+                haystack = f"#{entity['number']} {entity['name']}"
+                citations = (_cite(source, "/title"),)
+            elif kind == "commit":
+                haystack, citations = "", (_cite(source, "/sha"),)
+                if len(needle) >= 4 and entity["name"].startswith(needle):
+                    haystack = needle
+            elif kind == "path":
+                haystack, citations = entity["name"], latest[entity_id].citations
+            else:
+                haystack = entity["name"]
+                citations = (_cite(source, "/fullName" if "fullName" in _content(source) else "/name"),)
+            if needle in haystack.casefold():
+                rows.append({"id": entity_id, "entity": entity, "reason": "name matches", "citations": citations,
+                             # A path is followed through a PR that supports it.
+                             "via": latest[entity_id].subject if kind == "path" else None})
+        rows.sort(key=lambda r: r["id"])
+        rows.sort(key=lambda r: graph.recency(r["id"]), reverse=True)
+        rows.sort(key=lambda r: order[r["id"][2]])
+        return self._page(graph, "search", (needle,), None, [((r["id"],), r) for r in rows], limit, after)
+
+
 def _content(source: SourceRecord) -> Mapping[str, Any]:
     assert isinstance(source.content, Mapping)
     return source.content
@@ -160,6 +202,11 @@ def _cite(source: SourceRecord, pointer: str, uri: str | None = None) -> Citatio
     evidence = Evidence((source.key, source.revision, pointer), uri or source.uri, source.key, "1", "offline")
     evidence.resolve(source)
     return Citation(evidence.original_uri, source.revision, pointer)
+
+
+def _change_detail(change: Mapping[str, Any]) -> str | None:
+    previous = change.get("previousPath")
+    return f"{change.get('changeType')} from {previous}" if previous else change.get("changeType")
 
 
 def _sort_prs(rows: list[dict]) -> None:
@@ -211,7 +258,28 @@ class _VisibleGraph:
                 path = (*scope, "path", (repo, occurrence["path"]))
                 self.sources.setdefault(path, source)
                 self.edges.append(Connection(pr, "changed", path, "pull request changed path",
-                                             (_cite(source, f"/changes/{index}", data["filesUri"]),)))
+                                             (_cite(source, f"/changes/{index}", data["filesUri"]),),
+                                             _change_detail(occurrence)))
+
+    def recency(self, entity: EntityId) -> tuple:
+        """Order PRs by update time. Other kinds carry no update time of their own."""
+        if entity[2] != "pull_request":
+            return ("",)
+        return (_content(self.sources[entity])["updatedAt"], entity)
+
+    def describe(self, entity: EntityId) -> dict:
+        """Display facts from the entity's own visible record. A path has only its name."""
+        kind, source = entity[2], self.sources[entity]
+        if kind == "path":
+            return {"kind": kind, "name": entity[3][1], "uri": None}
+        data = _content(source)
+        if kind == "repository":
+            return {"kind": kind, "name": data.get("fullName", data["name"]), "uri": source.uri,
+                    "description": data.get("description")}
+        if kind == "commit":
+            return {"kind": kind, "name": data["sha"], "uri": source.uri, "updated_at": source.source_time}
+        return {"kind": kind, "name": data["title"], "uri": source.uri, "number": data["number"],
+                "state": data["state"], "author": data["author"], "updated_at": data["updatedAt"]}
 
     def require(self, selection: EntityId, kind: str | None = None) -> None:
         try:

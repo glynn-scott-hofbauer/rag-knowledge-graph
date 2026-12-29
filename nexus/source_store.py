@@ -115,6 +115,13 @@ class SourceStore:
         with self._transaction() as db:
             return _progress(db, scope)
 
+    def scopes(self, tenant: str) -> tuple[Scope, ...]:
+        """List the scopes a trusted runner has imported for one tenant."""
+        _text(tenant)
+        with self._transaction() as db:
+            rows = db.execute("SELECT tenant, connector FROM progress WHERE tenant = ? ORDER BY connector", (tenant,))
+            return tuple((row[0], row[1]) for row in rows)
+
     def snapshot(self, scope: Scope) -> SourceSnapshot:
         """Return current records and progress together for the trusted runner."""
         _parts(scope, 2)
