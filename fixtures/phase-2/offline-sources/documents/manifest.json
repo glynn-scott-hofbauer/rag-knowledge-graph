@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "scope": [
+    "nexus-demo",
+    "local-documents"
+  ],
+  "asOf": "2026-12-28T16:00:00Z",
+  "documents": [
+    {
+      "path": "engineering/rounding-notes.md",
+      "title": "Checkout rounding notes",
+      "domain": "engineering",
+      "sourceTime": "2026-12-20T14:00:00Z",
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ]
+    },
+    {
+      "path": "policy/visitor-policy.md",
+      "title": "Visitor photography policy",
+      "domain": "policy",
+      "sourceTime": "2026-12-10T12:00:00Z",
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ]
+    },
+    {
+      "path": "finance/q4-budget-memo.md",
+      "title": "Q4 exhibit insurance budget",
+      "domain": "finance",
+      "sourceTime": "2026-12-15T09:00:00Z",
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full"
+      ]
+    }
+  ]
+}

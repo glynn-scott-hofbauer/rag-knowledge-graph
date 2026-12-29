@@ -59,6 +59,8 @@ Expect a nonzero test count and `OK`. To isolate the interpreter on macOS or Lin
 
 The [version 1 contracts](nexus/contracts.py) and [connector protocol](nexus/connector.py) follow the [offline design](docs/system-design-v0.1.md#generic-contracts). The [tests](tests/) use small examples from the [fictional history](fixtures/phase-1/history.md), a museum policy and scripted connector pages. They verify source grants and evidence references. Loading the complete fixture and comparing query results for different readers are separate steps.
 
+[Offline source adapters](fixtures/phase-2/offline-sources/README.md) replay local documents and fictional GitHub PR, Jira and Confluence examples through those same records. They are not loaded by the explorer.
+
 ## Contributing
 
 The [roadmap work index](docs/roadmap.md#work-index) links each change to its phase, feature and pull request into `main`. See the [coding agent instructions](AGENTS.md) for the review workflow.

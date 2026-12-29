@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "scope": [
+    "nexus-demo",
+    "confluence-offline"
+  ],
+  "asOf": "2026-12-28T16:00:00Z",
+  "observedAt": "2026-12-28T16:00:00Z",
+  "pages": [
+    {
+      "file": "visitor-policy.json",
+      "domain": "policy",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ]
+    },
+    {
+      "file": "q4-budget.json",
+      "domain": "finance",
+      "permissions": [
+        "reader-full"
+      ]
+    }
+  ]
+}
