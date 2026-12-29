@@ -4,7 +4,15 @@
 
 Nexus turns GitHub activity into an explorable 3D knowledge graph. Start with a repository, see what changed recently, open a pull request and follow a file into related work. Every connection should lead back to its evidence.
 
-**Project stage** — Planning Phase 1. The [interactive concept](docs/explorer-concept.html) uses fictional data. Download the HTML file and open it locally to try the navigation.
+## Explore this repository
+
+Download the [live explorer](docs/nexus-live.html) and open the HTML file in a browser with internet access. No installation, token or server is required. It reads public GitHub activity for this repository only.
+
+1. Open a recent pull request. Select a work ID match to see the corresponding issue.
+2. Pick a shared file such as `docs/roadmap.md`. Follow a different PR that changed it, then go Back twice.
+3. Use **Copy trail** to capture the path and source link. Paste it with a note about what you expected to see. Nothing is submitted automatically.
+
+The page checks GitHub every 90 seconds while visible. Use **Refresh** to check sooner. It shows the latest 100 issues and PRs combined, with up to 100 paths and 100 commits per PR for the six most recently updated PRs. Partial results, stale data and rate limits are labeled. This is a public usability experiment. The [offline prototype](docs/explorer-concept.html) remains available for reproducible navigation trials.
 
 ## Project roadmap
 

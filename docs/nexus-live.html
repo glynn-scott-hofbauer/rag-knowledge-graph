@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Nexus · Repository explorer</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 var(--font-sans,system-ui,sans-serif);color:var(--foreground,#e1edff)}
+main{max-width:1280px;margin:auto}
+.surface{background:radial-gradient(ellipse at 30% 47%,#112842,#080f21 58%,#080d1a);color:#edf5ff;padding:16px;border-radius:var(--radius,16px);--line:#22334d;--dim:#a7bad3;--mint:#66e7ce;--purple:#b19bff;--blue:#7ec4ff;--gold:#fdc475;--height:clamp(424px,51vw,640px)}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button,a{cursor:pointer}button{padding:0}button:disabled{cursor:default;opacity:.5}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+header,nav,footer,.line,.actions,.key,.tags,.filters,.tools,.right{display:flex;align-items:center;gap:8px}
+header,footer,.line{justify-content:space-between;flex-wrap:wrap}
+.brand{font-weight:750;letter-spacing:3px;display:flex;align-items:center;gap:8px}
+.brand svg{color:var(--mint)}
+#sync,small,footer,.muted,#notice{font-size:12px;color:var(--dim)}
+#sync[data-state=ok]::before,.dot{display:inline-block;content:"";background:var(--mint);width:6px;height:6px;border-radius:100%;margin-right:6px;box-shadow:0 0 9px #68dbcc88}
+#sync[data-state=error],#notice{color:var(--gold)}
+.actions button,.tools button,nav button,.filters button,.copy{font-size:12px;padding:6px 9px;border-radius:7px}
+.actions button,.tools button,.copy{border:1px solid #364965;background:#111f34}
+button:enabled:hover{background-color:#1e3650}
+nav{border-top:1px solid var(--line);padding:10px 0;margin-top:12px;overflow-x:auto;white-space:nowrap;color:#b2c3da;gap:2px;scrollbar-width:thin}
+nav button:last-child{color:var(--mint)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(258px,34%);gap:12px}
+#stage{height:var(--height);position:relative;isolation:isolate;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.node{position:absolute;transform:translate(-50%,-50%);border:1px solid color-mix(in srgb,var(--tone) 55%,#0a1325);background:#091427f5;padding:6px 9px;border-radius:9px;text-align:left;max-width:35%;box-shadow:0 4px 16px #02091899}
+.node strong,.node span{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.node strong{color:var(--tone);font:600 12px ui-monospace,monospace}
+.node span{font-size:11px;color:#c8d6ea;margin-top:1px}
+.node.selected{background:#0d2233;box-shadow:0 0 25px #40e7cb33;border-color:var(--tone);max-width:48%;text-align:center}
+.node.selected strong{font-size:14px}
+.node.selected span{color:#94c7c9}
+#panel{background:#0d182aee;border:1px solid #293b54;border-radius:var(--radius,14px);padding:16px;min-width:0;display:flex;flex-direction:column;max-height:var(--height)}
+h1{font-size:19px;letter-spacing:-.45px;line-height:1.25;margin:7px 0;overflow-wrap:anywhere}
+.eyebrow,.category{font:600 10px ui-monospace,monospace;letter-spacing:1.1px;text-transform:uppercase;color:var(--dim)}
+#detail{color:#a9bad1;font-size:12px;overflow-wrap:anywhere}
+.filters{margin:10px 0 0;background:#091324;border-radius:8px;padding:3px;gap:2px}
+.filters button{flex:1;color:var(--dim)}
+.filters button[aria-pressed=true]{background:#243950;color:white}
+input{width:100%;border-radius:7px;padding:7px 9px;border:1px solid #314661;background:#0a1527;font-size:12px;margin:9px 0 3px}
+input::placeholder{color:#91a4bd}
+#list{overflow:auto;scrollbar-color:#405774 transparent;scrollbar-width:thin;margin-top:9px}
+.item{padding:11px 3px;text-align:left;border-top:1px solid var(--line);display:block;width:100%;overflow-wrap:anywhere}
+.item strong{font-weight:500;font-size:13px;line-height:1.36;display:block}
+.item small{display:block;font-size:11px;margin-top:3px}
+.item .category{margin-bottom:5px;color:var(--tone);letter-spacing:.4px;font-size:10px}
+#notice{margin:6px 0}#notice:empty{margin:0}
+footer{margin-top:12px;font-size:11px}
+.key{gap:12px}.key span:before{display:inline-block;content:"";background:var(--tone);width:7px;height:7px;border-radius:50%;margin-right:5px}
+.tools button{min-width:28px;padding:4px 7px}
+#feedback{width:100%;background:#0b152a;color:#d1e8ff;border:1px solid #355171;border-radius:6px;padding:10px}
+[hidden]{display:none!important}
+@media(max-width:650px){
+ .grid{grid-template-columns:1fr}.surface{padding:12px;--height:332px}
+ header{gap:8px}.actions{gap:4px}.actions button{padding:6px}
+ #sync{font-size:11px}.node{padding:5px 6px}.node strong{font-size:11px}.node.selected strong{font-size:12px}
+ #panel{max-height:470px}#list{min-height:125px}.key{flex-wrap:wrap}.tools{gap:5px}
+}
+</style>
+</head>
+<body>
+<main><div class="surface">
+<header>
+ <div class="brand"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 16 10 4l9 6-5 10Z M5 16l14-6M10 4l4 16"/><g fill="currentColor"><circle cx="5" cy="16" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="19" cy="10" r="2"/><circle cx="14" cy="20" r="2"/></g></svg>NEXUS</div>
+ <div class="actions"><span id="sync" role="status">Connecting to GitHub…</span><button id="refresh">Refresh</button><button id="copy" class="copy">Copy trail</button></div>
+</header>
+<nav id="trail" aria-label="Exploration path"></nav>
+<div id="notice" role="status"></div>
+<textarea hidden id="feedback" rows="3" aria-label="Copy this exploration trail" readonly></textarea>
+<div class="grid">
+ <div id="stage"><canvas aria-hidden="true"></canvas></div>
+ <section id="panel" aria-label="Selection and connections">
+  <div class="line"><span class="eyebrow" id="kind"></span><a target="_blank" rel="noopener noreferrer" id="source">GitHub ↗</a></div>
+  <h1 id="title" tabindex="-1"></h1>
+  <div id="detail"></div>
+  <div id="filterBox">
+   <div class="filters" aria-label="Filter recent activity"><button data-filter="pr">Pull requests</button><button data-filter="issue">Issues</button></div>
+   <input id="search" placeholder="Find by title, # or work ID" aria-label="Search selected activity" type="search">
+  </div>
+  <div id="list"></div>
+ </section>
+</div>
+<footer>
+ <div class="key"><span style="--tone:var(--mint)">PR</span><span style="--tone:var(--purple)">Issue</span><span style="--tone:var(--blue)">File</span><span style="--tone:var(--gold)">Commit</span></div>
+ <span id="coverage"></span>
+ <div class="tools">Drag to orbit <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="pause">Pause</button></div>
+</footer>
+</div></main>
+<script>
+'use strict';
+// Each visit starts empty. Never send credentials or follow a repository redirect.
+const repo = 'glynn-scott-hofbauer/rag-knowledge-graph';
+const web = 'https://github.com/' + repo;
+const api = 'https://api.github.com/repos/' + repo;
+const tones = {repo:'#66e7ce',pr:'#66e7ce',issue:'#b19bff',file:'#7ec4ff',commit:'#fdc475'};
+const names = {repo:'Repository',pr:'PR',issue:'Issue',file:'File',commit:'Commit'};
+const maxPRs = 6;
+const interval = 90000;
+
+function fromFeed(raw) {
+  const kind = raw.pull_request ? 'pr' : 'issue';
+  const work = raw.title.match(/\bP\d+-F\d+-W\d+\b/i)?.[0]?.toUpperCase();
+  const title = raw.title.replace(/^\[Phase \d+\]\s*3D GitHub explorer\s*—\s*/i,'')
+    .replace(/^\[?P\d+-F\d+-W\d+\]?\s*/i,'') || raw.title;
+  const number = raw.number;
+  if (!Number.isSafeInteger(number) || !Number.isFinite(Date.parse(raw.updated_at))) throw Error('Invalid feed');
+  return {id:kind+number, kind, number, title, work, label:names[kind]+' #'+number,
+    state:raw.pull_request?.merged_at ? 'merged' : raw.state, updated:raw.updated_at,
+    author:raw.user?.login, url:web+(kind==='pr'?'/pull/':'/issues/')+number};
+}
+
+function graphFor(feed, details) {
+  const graph = new Map();
+  function add(node) {
+    if (!graph.has(node.id)) graph.set(node.id, {...node, edges:[]});
+    return graph.get(node.id);
+  }
+  function connect(a,b,reason,reverse) {
+    a.edges.push({to:b,reason});
+    b.edges.push({to:a,reason:reverse});
+  }
+  const root = add({id:'root',kind:'repo',title:repo.split('/')[1],label:'Nexus',url:web});
+  for (const record of feed) {
+    const item = add(record);
+    root.edges.push({to:item,reason:item.state});
+  }
+  const prs = feed.filter(n=>n.kind==='pr');
+  for (const pr of prs) {
+    const node = graph.get(pr.id);
+    for (const issue of feed) {
+      if (pr.work && issue.kind==='issue' && issue.work===pr.work) {
+        connect(node,graph.get(issue.id),'Same work ID · '+pr.work,'Same work ID · '+pr.work);
+      }
+    }
+    const batch = details.get(pr.id);
+    if (batch?.updated !== pr.updated) continue;
+    for (const entry of batch.files || []) {
+      const path = entry.filename;
+      const file = add({id:'path:'+path,kind:'file',title:path,label:path.split('/').pop(),
+        url:pr.url+'/files'});
+      connect(node,file,entry.status+' in '+pr.label,'Changed this path · '+entry.status);
+    }
+    for (const entry of batch.commits || []) {
+      const commit = add({id:'sha:'+entry.sha,kind:'commit',title:entry.message,
+        label:entry.sha.slice(0,8),url:web+'/commit/'+entry.sha});
+      connect(node,commit,'Included in '+pr.label,'Lists this commit');
+    }
+  }
+  return graph;
+}
+
+function normalize(part, rows) {
+  return rows.map(row=>{
+    if (part==='files' && typeof row.filename==='string' && row.filename && typeof row.status==='string') {
+      return {filename:row.filename,status:row.status};
+    }
+    if (part==='commits' && /^[0-9a-f]{40}$/.test(row.sha)) {
+      return {sha:row.sha,message:row.commit.message.split('\n')[0].slice(0,180)};
+    }
+    throw Error('Invalid relationship');
+  });
+}
+
+async function synchronize(previous, fetchPage, progress=()=>{}) {
+  const page = await fetchPage('/issues?state=all&sort=updated&direction=desc&per_page=100');
+  const feed = page.rows.map(fromFeed);
+  const selected = feed.filter(n=>n.kind==='pr').slice(0,maxPRs);
+  const details = new Map();
+  progress(feed, page.more, 0, selected.length);
+  let gaps = 0;
+  for (const pr of selected) {
+    const cached = previous.get(pr.id);
+    const batch = cached?.updated===pr.updated ? {...cached} : {updated:pr.updated};
+    for (const part of ['files','commits']) {
+      if (batch[part]) continue;
+      try {
+        const result = await fetchPage('/pulls/'+pr.number+'/'+part+'?per_page=100');
+        batch[part] = normalize(part,result.rows);
+        batch[part+'Partial'] = result.more;
+      } catch (err) {
+        if (err.denied) throw err;
+        gaps++;
+      }
+    }
+    details.set(pr.id,batch);
+    progress(feed, page.more, details.size, selected.length);
+  }
+  const partial = [...details.values()].some(d=>d.filesPartial || d.commitsPartial);
+  return {graph:graphFor(feed,details),details,feed,more:page.more,gaps,partial};
+}
+</script>
+<script>
+const $ = id=>document.getElementById(id);
+const panel = $('list'), stage = $('stage'), canvas = stage.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+function element(tag,value,cls='') {
+  const el=document.createElement(tag);
+  el.textContent=value;
+  el.className=cls;
+  return el;
+}
+function button(text,action,cls) {
+  const b=element('button',text,cls);
+  b.onclick=action;
+  return b;
+}
+function view(id='root') {
+  return {id,yaw:0,tilt:0,zoom:1,filter:'pr',term:'',scroll:0};
+}
+let trail=[view()], snapshot={graph:graphFor([],new Map()),details:new Map(),feed:[]};
+const current=()=>trail.at(-1);
+const selected=()=>snapshot.graph.get(current().id);
+let lastSync=0, busy=false, retryAt=0;
+const clock=ms=>new Date(ms).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+function info(node) {
+  return [node.work,node.state,node.author && '@'+node.author,
+    node.updated && new Date(node.updated).toLocaleString()].filter(Boolean).join(' · ');
+}
+function go(id) {
+  if (id===current().id) return;
+  current().scroll=panel.scrollTop;
+  const prior=trail.findIndex(s=>s.id===id);
+  if (prior>=0) trail.length=prior+1;
+  else trail.push(view(id));
+  render();
+  $('title').focus({preventScroll:true});
+}
+function render() {
+  const s=current(), node=selected();
+  const back=button('← Back',()=>go(trail.at(-2).id));
+  back.disabled=trail.length===1;
+  back.id='back';
+  $('trail').replaceChildren(back);
+  for (const entry of trail) {
+    const item=snapshot.graph.get(entry.id);
+    $('trail').append(element('small','/'),button(item.label,()=>go(item.id)));
+  }
+  $('trail').scrollLeft=$('trail').scrollWidth;
+  $('source').href=node.url;
+  $('source').textContent=node.kind==='file'?'Latest PR diff ↗':'GitHub ↗';
+  $('kind').textContent=node.kind==='repo'?'Public repository':node.kind==='file'?'File history':node.label;
+  $('title').textContent=node.title;
+  const overview=node.kind==='repo';
+  $('filterBox').hidden=!overview;
+  $('search').value=s.term;
+  const batch=snapshot.details.get(node.id);
+  let detail=info(node);
+  if (overview) {
+    const count=snapshot.feed.filter(n=>n.kind==='pr').length;
+    detail=count+' PRs · '+(snapshot.feed.length-count)+' issues in view. ';
+    if (lastSync) detail+=snapshot.details.size+' recent PRs checked for files and commits.';
+    else detail=snapshot.feed.length?detail+'Loading connections…':'Waiting for the public repository feed.';
+    if (snapshot.more) detail+=' Latest 100 items only.';
+  } else if (node.kind==='file') {
+    detail=node.edges.length+' PRs in view changed this exact path. Shared paths do not establish causation.';
+  } else if (node.kind==='commit') {
+    detail=node.id.slice(4);
+  } else if (node.kind==='pr') {
+    if (!batch) detail+=lastSync?' · Outside the recent PR window.':' · Loading connections…';
+    else if (!batch.files || !batch.commits || batch.filesPartial || batch.commitsPartial) detail+=' · Partial details.';
+  }
+  $('detail').textContent=detail;
+  document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.filter===s.filter));
+  renderConnections();
+}
+function renderConnections() {
+  const s=current(), node=selected();
+  const edges=node.edges.filter(({to})=>node.kind!=='repo'||(to.kind===s.filter &&
+    [to.label,to.title,to.work,to.state].join(' ').toLowerCase().includes(s.term.toLowerCase())));
+  panel.replaceChildren();
+  for (const {to,reason} of edges) {
+    const b=button('',()=>go(to.id),'item');
+    b.dataset.key=to.id;
+    b.style.setProperty('--tone',tones[to.kind]);
+    const name=to.kind==='file'?'File':to.label;
+    b.append(element('div',name+' · '+reason,'category'),element('strong',to.title));
+    const meta=node.kind==='repo'? [to.work,to.author && '@'+to.author,to.updated && new Date(to.updated).toLocaleString()].filter(Boolean).join(' · '):info(to);
+    if (meta) b.append(element('small',meta));
+    panel.append(b);
+  }
+  if (!edges.length) panel.append(element('p',lastSync?'No matching connections in this view.':busy?'Loading…':'No data loaded.','muted'));
+  panel.scrollTop=s.scroll;
+  layout(node,edges);
+}
+document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{
+  Object.assign(current(),{filter:b.dataset.filter,term:'',scroll:0});render();
+});
+$('search').oninput=e=>{
+  current().term=e.target.value;
+  current().scroll=0;
+  renderConnections();
+};
+$('copy').onclick=async()=>{
+  const text=trail.map(s=>{const n=snapshot.graph.get(s.id); return n.kind==='file'?n.title:n.label;}).join(' → ')+'\n'+selected().title+'\n'+selected().url+
+    '\n'+(lastSync?'Checked '+new Date(lastSync).toISOString():'No data')+'\nWhat felt confusing? ';
+  $('feedback').hidden=true;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('copy').textContent='Copied';
+    setTimeout(()=>$('copy').textContent='Copy trail',1800);
+  } catch {
+    $('feedback').value=text;
+    $('feedback').hidden=false;
+    $('feedback').select();
+  }
+};
+
+// Only request fixed GitHub REST paths. Keep API bodies out of storage and the DOM.
+async function fetchPage(path) {
+  if (Date.now()<retryAt) throw Error('Cooling down');
+  const response=await fetch(api+path,{credentials:'omit',redirect:'error',cache:'no-store',
+    signal:AbortSignal.timeout(12000)});
+  const left=response.headers.get('X-RateLimit-Remaining');
+  const remaining=left===null?null:Number(left);
+  const resetAt=Number(response.headers.get('X-RateLimit-Reset'))*1000;
+  if (remaining===0 || response.status===429 || response.status===403) {
+    const wait=Number(response.headers.get('Retry-After'))*1000;
+    retryAt=Math.max(Date.now()+(wait||60000),remaining===0?resetAt:0);
+  }
+  if (!response.ok) {
+    const err=Error('GitHub request failed');
+    err.denied=[401,404,410,451].includes(response.status) || (response.status===403 && remaining!==0 && !response.headers.has('Retry-After'));
+    throw err;
+  }
+  const rows=await response.json();
+  if (!Array.isArray(rows)) throw Error('Invalid page');
+  return {rows,more:(response.headers.get('Link')||'').includes('rel="next"')};
+}
+let timer,changed=new Set();
+async function refresh() {
+  if (busy) return;
+  clearTimeout(timer);
+  busy=true;
+  $('refresh').disabled=true;
+  $('sync').dataset.state='';
+  $('sync').textContent='Checking GitHub…';
+  if (Date.now()>=retryAt) retryAt=0;
+  try {
+    const next=await synchronize(snapshot.details,fetchPage,(feed,more,count,total)=>{
+      if (!lastSync && count===0) {
+        snapshot={feed,more,details:new Map(),graph:graphFor(feed,new Map())};
+        render();
+      }
+      $('sync').textContent='Checking PRs '+count+' / '+total;
+    });
+    changed=new Set(next.feed.filter(n=>lastSync && snapshot.graph.get(n.id)?.updated!==n.updated).map(n=>n.id));
+    const focus=document.activeElement.dataset.key;
+    current().scroll=panel.scrollTop;
+    const previous=current().id;
+    trail=trail.filter(s=>next.graph.has(s.id));
+    snapshot=next;
+    lastSync=Date.now();
+    $('sync').dataset.state='ok';
+    $('sync').textContent='Checked '+clock(lastSync)+' · 90s';
+    $('notice').textContent=[
+      next.gaps || next.partial ? 'Partial coverage. Some PR files or commits are missing.' : '',
+      previous!==current().id?'Selection left this window. Showing the nearest available item.':'',
+      changed.size?changed.size+' updated since your last check.':''
+    ].filter(Boolean).join(' ');
+    render();
+    if (focus) [...panel.children].find(b=>b.dataset.key===focus)?.focus({preventScroll:true});
+  } catch (error) {
+    if (error.denied) {
+      snapshot={graph:graphFor([],new Map()),details:new Map(),feed:[]};
+      lastSync=0;
+      trail=[view()];
+      $('feedback').value='';
+      $('feedback').hidden=true;
+      render();
+    }
+    $('sync').dataset.state='error';
+    $('sync').textContent=lastSync?'Stale · '+clock(lastSync):'Feed unavailable';
+    $('notice').textContent=error.denied?'Public repository unavailable.':'Could not refresh GitHub. Check the connection and retry.';
+  } finally {
+    if (retryAt>Date.now()) $('notice').textContent+=' GitHub requests paused until '+clock(retryAt)+'.';
+    busy=false;
+    $('refresh').disabled=false;
+    timer=setTimeout(()=>{if (!document.hidden) refresh()},Math.max(interval,retryAt-Date.now()+1000));
+  }
+}
+$('refresh').onclick=refresh;
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && Date.now()-lastSync>=interval) refresh();
+});
+
+// The mesh supplies visual context. Only the bright spokes denote relationships.
+let seed=42;
+function random() {
+  seed=seed*16807%2147483647;
+  return seed/2147483647;
+}
+const points=[], strands=[];
+for (const side of [-1,1]) {
+  for (let i=0;i<420;i++) {
+    const y=2*random()-1, a=random()*Math.PI*2, r=Math.sqrt(1-y*y);
+    const x=r*Math.cos(a), z=r*Math.sin(a);
+    const fold=.95+.08*Math.sin(13*x+7*y)*Math.cos(12*y+6*z);
+    const p=[side*(.44+.465*x*fold-.06*y*y),.85*y*fold,.75*z*fold];
+    const index=points.length;
+    points.push(p);
+    for (let j=0;j<index;j++) {
+      const q=points[j];
+      if ((p[0]-q[0])**2+(p[1]-q[1])**2+(p[2]-q[2])**2<.034) strands.push([index,j]);
+    }
+  }
+}
+let width=0,height=0,nodes=[],time=0;
+function layout(center,edges) {
+  for (const {button} of nodes) button.remove();
+  nodes=[];
+  const limit=width<370?5:7;
+  // Reserve one slot per kind before filling the ring in list order.
+  const kinds=new Set();
+  const first=edges.filter(({to})=>{
+    if (kinds.has(to.kind)) return false;
+    kinds.add(to.kind);
+    return true;
+  });
+  const visible=[...first,...edges.filter(e=>!first.includes(e))].slice(0,limit);
+  $('coverage').textContent=edges.length>limit ? visible.length+' of '+edges.length+' shown · Full list in panel' : '';
+  function place(n,main,index) {
+    const b=button('',()=>go(n.id),'node'+(main?' selected':''));
+    b.style.setProperty('--tone',tones[n.kind]);
+    const key=n.kind==='repo'?'Nexus':n.label;
+    b.append(element('strong',key));
+    const caption=main&&n.kind==='repo'?'Repository':n.work||n.state||names[n.kind];
+    b.append(element('span',caption));
+    b.title=n.title;
+    b.dataset.key=n.id;
+    if (main) b.setAttribute('aria-current','true');
+    stage.append(b);
+    const angle=index*2*Math.PI/Math.max(1,visible.length)-Math.PI/2;
+    nodes.push({button:b,id:n.id,color:tones[n.kind],main,angle,w:b.offsetWidth,h:b.offsetHeight});
+  }
+  place(center,true,0);
+  visible.forEach(({to},i)=>place(to,false,i));
+  draw();
+}
+function draw() {
+  if (!width || !nodes.length) return;
+  const {zoom,yaw,tilt}=current();
+  const cx=width/2,cy=height/2;
+  const ca=Math.cos(yaw),sa=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+  function project([x,y,z]) {
+    const u=z*ca-x*sa, depth=u*ct+y*st;
+    const k=Math.min(cx,cy)*zoom/(1.12-depth*.18);
+    return [cx+k*(x*ca+z*sa),cy+k*(y*ct-u*st),depth];
+  }
+  const dots=points.map(project);
+  ctx.clearRect(0,0,width,height);
+  for (let side=0;side<2;side++) {
+    ctx.beginPath();
+    for (const [a,b] of strands) {
+      if ((a>=420)!==!!side) continue;
+      ctx.moveTo(dots[a][0],dots[a][1]);
+      ctx.lineTo(dots[b][0],dots[b][1]);
+    }
+    ctx.lineWidth=.65;
+    ctx.strokeStyle=side?'#9880ff40':'#49cbe040';
+    ctx.stroke();
+  }
+  dots.forEach(([x,y,z],i)=>{
+    ctx.fillStyle=i>=420?'#b5a6ff97':'#78eadf9c';
+    ctx.beginPath();ctx.arc(x,y,1+z*.8,0,Math.PI*2);ctx.fill();
+  });
+  for (const n of nodes) {
+    // Keep the labels legible in screen space as the user orbits the mesh.
+    const angle=n.angle+yaw*.32;
+    const depth=Math.sin(angle+tilt)*.08;
+    const radius=n.main?0:Math.min(.98,Math.max(.83,.9*zoom+depth));
+    const x=cx+Math.cos(angle)*(cx-n.w/2-4)*radius;
+    const y=cy+Math.sin(angle)*(cy-n.h/2-4)*radius;
+    n.button.style.left=x+'px';
+    n.button.style.top=y+'px';
+    if (n.main) continue;
+    ctx.strokeStyle=n.color+'b0';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(x,y);ctx.stroke();
+    const f=.35+.38*((time/4+n.angle+9)%1);
+    ctx.fillStyle=n.color;
+    ctx.beginPath();ctx.arc(cx+(x-cx)*f,cy+(y-cy)*f,changed.has(n.id)?5:2.6,0,Math.PI*2);ctx.fill();
+  }
+}
+function resize() {
+  width=stage.clientWidth;height=stage.clientHeight;
+  const scale=Math.min(2,devicePixelRatio||1);
+  canvas.width=width*scale;canvas.height=height*scale;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  renderConnections();
+}
+let drag;
+canvas.onpointerdown=e=>{
+  if (!e.isPrimary) return;
+  canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY];
+};
+canvas.onlostpointercapture=()=>drag=null;
+canvas.onpointermove=e=>{
+  if (!drag || !e.isPrimary) return;
+  current().yaw+=(e.clientX-drag[0])*.012;
+  current().tilt+=(e.clientY-drag[1])*.012;
+  drag=[e.clientX,e.clientY];draw();
+};
+$('plus').onclick=()=>{current().zoom=Math.min(1.35,current().zoom+.1);draw()};
+$('minus').onclick=()=>{current().zoom=Math.max(.8,current().zoom-.1);draw()};
+let playing=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let frameId,lastFrame=0;
+function animate(ms) {
+  if (ms-lastFrame>48) {
+    time+=Math.min(.1,(ms-lastFrame)/1000);
+    lastFrame=ms;draw();
+  }
+  frameId=requestAnimationFrame(animate);
+}
+function motion() {
+  cancelAnimationFrame(frameId);
+  $('pause').textContent=playing?'Pause':'Play';
+  if (playing) frameId=requestAnimationFrame(animate);
+}
+$('pause').onclick=()=>{playing=!playing;motion()};
+new ResizeObserver(resize).observe(stage);
+render();resize();motion();refresh();
+</script>
+</body>
+</html>

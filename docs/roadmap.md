@@ -1,6 +1,6 @@
 # Nexus project roadmap
 
-**Current focus** — Phase 1 planning. The first release is a 3D explorer of real GitHub activity. Technology choices and dates remain open.
+**Current focus** — Phase 1 implementation and a [live trial on Nexus itself](nexus-live.html). The first release is a 3D explorer of real GitHub activity. Technology choices and dates remain open.
 
 A developer opens Nexus, spots a repository with recent activity and follows a change from a pull request into the files it touched. A file leads to another pull request. Each step answers one question and offers a useful next one.
 
@@ -33,6 +33,8 @@ The first three phases build toward one product. The prototype tests navigation,
 ## Phase 2 — Source ingestion
 
 **Outcome** — A scoped set of public GitHub repositories supplies real, refreshable data for the explorer.
+
+**Early feedback** — Use [Nexus on its own public repository](nexus-live.html) to try the Phase 3 navigation flow. Record a confusing path, the expected destination and the observed result. Feed those findings into the next iteration. The [browser experiment](adr/0005-live-repository-trial.md) leaves the connector and authorization exit tests open.
 
 **Key deliverables**
 
