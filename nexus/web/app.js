@@ -396,7 +396,7 @@ $('refresh').onclick = async () => {
       const retry = behind.map(r => r.retry_at).filter(Boolean).sort().at(-1);
       say('Stale: ' + behind.length + ' of ' + result.repositories.length + ' not fully refreshed. ' + explain(behind[0].reason)
         + ' Saved records are still shown.' + (retry ? ' Try again after ' + new Date(retry).toLocaleTimeString() + '.' : ''), true);
-    } else say('Refreshed ' + new Date().toLocaleTimeString() + '. ' + (changed ? changed + (changed === 1 ? ' item' : ' items') + ' updated.' : 'Nothing new.'));
+    } else say('Refreshed ' + new Date().toLocaleTimeString() + '. ' + (changed ? changed + (changed === 1 ? ' item' : ' items') + ' updated.' : 'Nothing new. GitHub can take a minute to show the latest changes.'));
   } catch (error) {
     say(error.code === 'busy' ? 'A refresh is already running.' : 'Refresh failed. The records shown may be out of date.', true);
   } finally {

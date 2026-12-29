@@ -2,7 +2,7 @@
 
 **Phase 3 — Connected knowledge · 3D GitHub explorer · P3-F13-W01**
 
-**Result** — Every row of the [release walkthrough](../mvp-plan.md#release-walkthrough) passed on December 29, 2026, from a fresh clone of `38f885d`. No one unfamiliar with the project has tried the explorer. The project owner chose to release without that walkthrough.
+**Result** — Every row of the [release walkthrough](../mvp-plan.md#release-walkthrough) passed on December 29, 2026, from a fresh clone of `38f885d`. One wording fix followed, described under [live refresh](#live-refresh). No one unfamiliar with the project has tried the explorer. The project owner chose to release without that walkthrough.
 
 ## Setup
 
@@ -36,7 +36,12 @@ All 110 Python tests passed on 3.11 and 3.14, along with 7 JavaScript tests and 
 
 ### Live refresh
 
-LIVE_REFRESH
+The page stayed open on PR #35 while [PR #46](https://github.com/glynn-scott-hofbauer/rag-knowledge-graph/pull/46), which adds this report, was opened.
+
+1. A refresh about three seconds later found nothing. GitHub marks anonymous responses as cacheable for 60 seconds.
+2. The next refresh, shortly afterwards, took 1.5 seconds and reported two updated items. PR #46 appeared once, PR #35 stayed selected and no label moved.
+
+The page said only "Nothing new" the first time. It now adds that GitHub can take a minute to show the latest changes.
 
 ## Baseline measurements
 
