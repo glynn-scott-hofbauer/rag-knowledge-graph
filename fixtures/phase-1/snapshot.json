@@ -1,0 +1,706 @@
+{
+  "schemaVersion": 1,
+  "scope": [
+    "nexus-demo",
+    "github-fixture"
+  ],
+  "asOf": "2026-12-28T16:00:00Z",
+  "coverage": [
+    {
+      "collection": "overview",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ]
+    },
+    {
+      "collection": "activity",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "repository",
+        [
+          "lumen-retail/checkout"
+        ]
+      ]
+    },
+    {
+      "collection": "activity",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "repository",
+        [
+          "lumen-retail/storefront"
+        ]
+      ]
+    },
+    {
+      "collection": "activity",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "repository",
+        [
+          "lumen-retail/ledger"
+        ]
+      ]
+    },
+    {
+      "collection": "history",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/checkout",
+          184
+        ]
+      ]
+    },
+    {
+      "collection": "history",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/checkout",
+          171
+        ]
+      ]
+    },
+    {
+      "collection": "history",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/storefront",
+          184
+        ]
+      ]
+    },
+    {
+      "collection": "history",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/storefront",
+          190
+        ]
+      ]
+    },
+    {
+      "collection": "history",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/ledger",
+          12
+        ]
+      ]
+    }
+  ],
+  "changes": [
+    {
+      "sequence": 1,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/checkout"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "repository",
+        "uri": "https://git.example/lumen-retail/checkout",
+        "revision": "snapshot-1",
+        "sourceTime": "2026-12-28T16:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/checkout",
+          "name": "checkout",
+          "description": "Cart, tax and order totals",
+          "defaultBranch": "main"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "repo-checkout"
+        }
+      }
+    },
+    {
+      "sequence": 2,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/storefront"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "repository",
+        "uri": "https://git.example/lumen-retail/storefront",
+        "revision": "snapshot-1",
+        "sourceTime": "2026-12-28T16:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/storefront",
+          "name": "storefront",
+          "description": "Product pages and search",
+          "defaultBranch": "main"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "repo-storefront"
+        }
+      }
+    },
+    {
+      "sequence": 3,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/ledger"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "repository",
+        "uri": "https://git.example/lumen-retail/ledger",
+        "revision": "snapshot-1",
+        "sourceTime": "2026-12-28T16:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/ledger",
+          "name": "ledger",
+          "description": "Accounting events",
+          "defaultBranch": "main"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "repo-ledger"
+        }
+      }
+    },
+    {
+      "sequence": 4,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/checkout@d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "commit",
+        "uri": "https://git.example/lumen-retail/checkout/commit/d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+        "revision": "d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+        "sourceTime": "2026-12-28T14:40:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/checkout",
+          "sha": "d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+          "author": "mira.chen",
+          "committedAt": "2026-12-28T14:40:00Z",
+          "paths": [
+            "src/tax.ts"
+          ]
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "commit-checkout-d91f0aa"
+        }
+      }
+    },
+    {
+      "sequence": 5,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/checkout@b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "commit",
+        "uri": "https://git.example/lumen-retail/checkout/commit/b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f",
+        "revision": "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f",
+        "sourceTime": "2026-12-28T15:50:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/checkout",
+          "sha": "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f",
+          "author": "mira.chen",
+          "committedAt": "2026-12-28T15:50:00Z",
+          "paths": [
+            "src/cart.ts"
+          ]
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "commit-checkout-b7ac091"
+        }
+      }
+    },
+    {
+      "sequence": 6,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/checkout@71f426e749b985f5e965fa20ace81466ebb99f27"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "commit",
+        "uri": "https://git.example/lumen-retail/checkout/commit/71f426e749b985f5e965fa20ace81466ebb99f27",
+        "revision": "71f426e749b985f5e965fa20ace81466ebb99f27",
+        "sourceTime": "2026-12-22T15:10:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/checkout",
+          "sha": "71f426e749b985f5e965fa20ace81466ebb99f27",
+          "author": "owen.park",
+          "committedAt": "2026-12-22T15:10:00Z",
+          "paths": [
+            "src/cart.ts"
+          ]
+        },
+        "permissions": [
+          "reader-full"
+        ],
+        "metadata": {
+          "historyAnchor": "commit-checkout-71f426e"
+        }
+      }
+    },
+    {
+      "sequence": 7,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/storefront@a690e4b1ffdde31ac90511f3b1dc227846ad0a56"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "commit",
+        "uri": "https://git.example/lumen-retail/storefront/commit/a690e4b1ffdde31ac90511f3b1dc227846ad0a56",
+        "revision": "a690e4b1ffdde31ac90511f3b1dc227846ad0a56",
+        "sourceTime": "2026-12-28T11:50:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/storefront",
+          "sha": "a690e4b1ffdde31ac90511f3b1dc227846ad0a56",
+          "author": "lina.vogel",
+          "committedAt": "2026-12-28T11:50:00Z",
+          "paths": [
+            "src/cart.ts",
+            "app/search.ts"
+          ]
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "commit-storefront-a690e4b"
+        }
+      }
+    },
+    {
+      "sequence": 8,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/storefront@e52fe0b97641363a6f2e6ad4972ef1e51f54db7c"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "commit",
+        "uri": "https://git.example/lumen-retail/storefront/commit/e52fe0b97641363a6f2e6ad4972ef1e51f54db7c",
+        "revision": "e52fe0b97641363a6f2e6ad4972ef1e51f54db7c",
+        "sourceTime": "2026-12-28T11:55:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/storefront",
+          "sha": "e52fe0b97641363a6f2e6ad4972ef1e51f54db7c",
+          "author": "lina.vogel",
+          "committedAt": "2026-12-28T11:55:00Z",
+          "paths": [
+            "app/search.ts"
+          ]
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "commit-storefront-e52fe0b"
+        }
+      }
+    },
+    {
+      "sequence": 9,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/ledger@d75559b8437dd0c9b9ae71dd0a316066fbb80e00"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "commit",
+        "uri": "https://git.example/lumen-retail/ledger/commit/d75559b8437dd0c9b9ae71dd0a316066fbb80e00",
+        "revision": "d75559b8437dd0c9b9ae71dd0a316066fbb80e00",
+        "sourceTime": "2026-11-15T10:05:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/ledger",
+          "sha": "d75559b8437dd0c9b9ae71dd0a316066fbb80e00",
+          "author": "samir.holt",
+          "committedAt": "2026-11-15T10:05:00Z",
+          "paths": [
+            "lib/event.ts"
+          ]
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "commit-ledger-d75559b"
+        }
+      }
+    },
+    {
+      "sequence": 10,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/checkout#184"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "pull_request",
+        "uri": "https://git.example/lumen-retail/checkout/pull/184",
+        "revision": "rev-checkout-184-3",
+        "sourceTime": "2026-12-28T15:52:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/checkout",
+          "number": 184,
+          "title": "Fix cart rounding",
+          "author": "mira.chen",
+          "state": "open",
+          "updatedAt": "2026-12-28T15:52:00Z",
+          "createdAt": "2026-12-28T14:10:00Z",
+          "headRevision": "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f",
+          "commits": [
+            "d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+            "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f"
+          ],
+          "changes": [
+            {
+              "path": "src/cart.ts",
+              "changeType": "modified"
+            },
+            {
+              "path": "src/tax.ts",
+              "changeType": "modified"
+            }
+          ],
+          "filesUri": "https://git.example/lumen-retail/checkout/pull/184/files",
+          "commitsUri": "https://git.example/lumen-retail/checkout/pull/184/commits",
+          "baseRevision": "7dac3d8ed80144223502869b6501ded7551ff3f8"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "pr-checkout-184"
+        }
+      }
+    },
+    {
+      "sequence": 11,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/checkout#171"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "pull_request",
+        "uri": "https://git.example/lumen-retail/checkout/pull/171",
+        "revision": "rev-checkout-171-2",
+        "sourceTime": "2026-12-22T16:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/checkout",
+          "number": 171,
+          "title": "Handle empty carts",
+          "author": "owen.park",
+          "state": "merged",
+          "updatedAt": "2026-12-22T16:00:00Z",
+          "createdAt": "2026-12-21T09:00:00Z",
+          "headRevision": "71f426e749b985f5e965fa20ace81466ebb99f27",
+          "commits": [
+            "71f426e749b985f5e965fa20ace81466ebb99f27"
+          ],
+          "changes": [
+            {
+              "path": "src/cart.ts",
+              "changeType": "modified"
+            }
+          ],
+          "filesUri": "https://git.example/lumen-retail/checkout/pull/171/files",
+          "commitsUri": "https://git.example/lumen-retail/checkout/pull/171/commits",
+          "mergedAt": "2026-12-22T15:40:00Z"
+        },
+        "permissions": [
+          "reader-full"
+        ],
+        "metadata": {
+          "historyAnchor": "pr-checkout-171"
+        }
+      }
+    },
+    {
+      "sequence": 12,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/storefront#184"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "pull_request",
+        "uri": "https://git.example/lumen-retail/storefront/pull/184",
+        "revision": "rev-storefront-184-1",
+        "sourceTime": "2026-12-28T12:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/storefront",
+          "number": 184,
+          "title": "Keep search filters",
+          "author": "lina.vogel",
+          "state": "open",
+          "updatedAt": "2026-12-28T12:00:00Z",
+          "createdAt": "2026-12-28T11:00:00Z",
+          "headRevision": "a690e4b1ffdde31ac90511f3b1dc227846ad0a56",
+          "commits": [
+            "a690e4b1ffdde31ac90511f3b1dc227846ad0a56"
+          ],
+          "changes": [
+            {
+              "path": "src/cart.ts",
+              "changeType": "modified"
+            },
+            {
+              "path": "app/search.ts",
+              "changeType": "modified"
+            }
+          ],
+          "filesUri": "https://git.example/lumen-retail/storefront/pull/184/files",
+          "commitsUri": "https://git.example/lumen-retail/storefront/pull/184/commits"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "pr-storefront-184"
+        }
+      }
+    },
+    {
+      "sequence": 13,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/storefront#190"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "pull_request",
+        "uri": "https://git.example/lumen-retail/storefront/pull/190",
+        "revision": "rev-storefront-190-1",
+        "sourceTime": "2026-12-28T12:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/storefront",
+          "number": 190,
+          "title": "Add sorting options",
+          "author": "lina.vogel",
+          "state": "open",
+          "updatedAt": "2026-12-28T12:00:00Z",
+          "createdAt": "2026-12-28T11:30:00Z",
+          "headRevision": "e52fe0b97641363a6f2e6ad4972ef1e51f54db7c",
+          "commits": [
+            "e52fe0b97641363a6f2e6ad4972ef1e51f54db7c"
+          ],
+          "changes": [
+            {
+              "path": "app/search.ts",
+              "changeType": "modified"
+            }
+          ],
+          "filesUri": "https://git.example/lumen-retail/storefront/pull/190/files",
+          "commitsUri": "https://git.example/lumen-retail/storefront/pull/190/commits"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "pr-storefront-190"
+        }
+      }
+    },
+    {
+      "sequence": 14,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "lumen-retail/ledger#12"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "pull_request",
+        "uri": "https://git.example/lumen-retail/ledger/pull/12",
+        "revision": "rev-ledger-12-1",
+        "sourceTime": "2026-11-15T10:30:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "repositoryId": "lumen-retail/ledger",
+          "number": 12,
+          "title": "Trace ledger writes",
+          "author": "samir.holt",
+          "state": "merged",
+          "updatedAt": "2026-11-15T10:30:00Z",
+          "createdAt": "2026-11-14T16:00:00Z",
+          "headRevision": "d75559b8437dd0c9b9ae71dd0a316066fbb80e00",
+          "commits": [
+            "d75559b8437dd0c9b9ae71dd0a316066fbb80e00"
+          ],
+          "changes": [
+            {
+              "path": "lib/event.ts",
+              "changeType": "modified"
+            }
+          ],
+          "filesUri": "https://git.example/lumen-retail/ledger/pull/12/files",
+          "commitsUri": "https://git.example/lumen-retail/ledger/pull/12/commits",
+          "mergedAt": "2026-11-15T10:12:00Z"
+        },
+        "permissions": [
+          "reader-full",
+          "reader-restricted"
+        ],
+        "metadata": {
+          "historyAnchor": "pr-ledger-12"
+        }
+      }
+    },
+    {
+      "sequence": 15,
+      "key": [
+        "nexus-demo",
+        "github-fixture",
+        "claim-unsupported-184-caused-171"
+      ],
+      "op": "upsert",
+      "record": {
+        "kind": "candidate",
+        "uri": "fixture:history.md#claim-unsupported-caused-by",
+        "revision": "snapshot-1",
+        "sourceTime": "2026-12-28T16:00:00Z",
+        "observedAt": "2026-12-28T16:00:00Z",
+        "content": {
+          "subject": [
+            "lumen-retail/checkout",
+            184
+          ],
+          "predicate": "caused_by",
+          "object": [
+            "lumen-retail/checkout",
+            171
+          ],
+          "status": "unsupported",
+          "evidenceIds": []
+        },
+        "permissions": [
+          "reader-full"
+        ],
+        "metadata": {
+          "historyAnchor": "claim-unsupported-caused-by"
+        }
+      }
+    }
+  ]
+}
