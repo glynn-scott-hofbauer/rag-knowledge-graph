@@ -1,0 +1,32 @@
+{
+  "id": 1001,
+  "type": "page",
+  "status": "current",
+  "title": "Visitor photography policy",
+  "space": {
+    "id": 44,
+    "key": "POLICY",
+    "name": "Museum Policy",
+    "type": "global"
+  },
+  "version": {
+    "number": 4,
+    "when": "2026-12-10T12:00:00.000Z",
+    "minorEdit": false,
+    "message": "Clarify handheld cameras"
+  },
+  "body": {
+    "storage": {
+      "value": "<p>Flash photography is not allowed in the galleries.</p>",
+      "representation": "storage"
+    }
+  },
+  "_links": {
+    "base": "https://confluence.example",
+    "webui": "/spaces/POLICY/pages/1001",
+    "self": "https://confluence.example/rest/api/content/1001"
+  },
+  "_expandable": {
+    "container": "/rest/api/space/POLICY"
+  }
+}

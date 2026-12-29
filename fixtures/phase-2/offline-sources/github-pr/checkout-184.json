@@ -1,0 +1,105 @@
+{
+  "repository": {
+    "id": 4242,
+    "node_id": "R_fictional_checkout",
+    "full_name": "lumen-retail/checkout",
+    "name": "checkout",
+    "private": false,
+    "html_url": "https://git.example/lumen-retail/checkout",
+    "description": "Cart, tax and order totals",
+    "updated_at": "2026-12-28T15:52:00Z",
+    "default_branch": "main",
+    "owner": {
+      "login": "lumen-retail",
+      "id": 88
+    }
+  },
+  "pull_request": {
+    "id": 900184,
+    "node_id": "PR_fictional_184",
+    "number": 184,
+    "html_url": "https://git.example/lumen-retail/checkout/pull/184",
+    "title": "Fix cart rounding",
+    "body": "Keep quantized cents. Fictional review copy only.",
+    "state": "open",
+    "draft": false,
+    "merged": false,
+    "user": {
+      "login": "mira.chen",
+      "id": 17,
+      "node_id": "U_fictional_mira",
+      "type": "User"
+    },
+    "created_at": "2026-12-28T14:10:00Z",
+    "updated_at": "2026-12-28T15:52:00Z",
+    "head": {
+      "ref": "fix/cart-rounding",
+      "sha": "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "7dac3d8ed80144223502869b6501ded7551ff3f8"
+    },
+    "labels": [
+      {
+        "name": "fictional"
+      }
+    ]
+  },
+  "commits": [
+    {
+      "sha": "d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+      "node_id": "C_fictional_d91f",
+      "html_url": "https://git.example/lumen-retail/checkout/commit/d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c",
+      "commit": {
+        "author": {
+          "name": "mira.chen",
+          "email": "mira.chen@example",
+          "date": "2026-12-28T14:40:00Z"
+        },
+        "message": "Quantize tax display"
+      },
+      "files": [
+        {
+          "filename": "src/tax.ts",
+          "status": "modified",
+          "patch": "@@ fictional tax hunk @@"
+        }
+      ]
+    },
+    {
+      "sha": "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f",
+      "node_id": "C_fictional_b7ac",
+      "html_url": "https://git.example/lumen-retail/checkout/commit/b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f",
+      "commit": {
+        "author": {
+          "name": "mira.chen",
+          "email": "mira.chen@example",
+          "date": "2026-12-28T15:50:00Z"
+        },
+        "message": "Fix cart rounding"
+      },
+      "files": [
+        {
+          "filename": "src/cart.ts",
+          "status": "modified",
+          "patch": "@@ fictional cart hunk @@"
+        }
+      ]
+    }
+  ],
+  "files": [
+    {
+      "filename": "src/cart.ts",
+      "status": "modified",
+      "sha": "file-sha-cart",
+      "patch": "@@ fictional cart hunk @@"
+    },
+    {
+      "filename": "src/tax.ts",
+      "status": "modified",
+      "sha": "file-sha-tax",
+      "patch": "@@ fictional tax hunk @@"
+    }
+  ]
+}

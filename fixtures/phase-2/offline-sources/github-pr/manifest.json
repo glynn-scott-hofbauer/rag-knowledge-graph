@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "scope": [
+    "nexus-demo",
+    "github-pr-offline"
+  ],
+  "asOf": "2026-12-28T16:00:00Z",
+  "observedAt": "2026-12-28T16:00:00Z",
+  "permissions": [
+    "reader-full",
+    "reader-restricted"
+  ],
+  "example": "checkout-184.json"
+}

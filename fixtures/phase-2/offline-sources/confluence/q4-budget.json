@@ -1,0 +1,32 @@
+{
+  "id": 2002,
+  "type": "page",
+  "status": "current",
+  "title": "Q4 exhibit insurance budget",
+  "space": {
+    "id": 51,
+    "key": "FINANCE",
+    "name": "Museum Finance",
+    "type": "global"
+  },
+  "version": {
+    "number": 2,
+    "when": "2026-12-15T09:00:00.000Z",
+    "minorEdit": false,
+    "message": "Winter exhibit reserve"
+  },
+  "body": {
+    "storage": {
+      "value": "<p>Reserve 18400 currency units for short-term exhibit insurance.</p>",
+      "representation": "storage"
+    }
+  },
+  "_links": {
+    "base": "https://confluence.example",
+    "webui": "/spaces/FINANCE/pages/2002",
+    "self": "https://confluence.example/rest/api/content/2002"
+  },
+  "_expandable": {
+    "container": "/rest/api/space/FINANCE"
+  }
+}
