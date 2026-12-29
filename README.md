@@ -4,7 +4,19 @@
 
 Nexus turns GitHub activity into an explorable 3D knowledge graph. Start with a repository, see what changed recently, open a pull request and follow a file into related work. Every connection should lead back to its evidence.
 
-## Explore this repository
+## Explore imported repositories in 3D
+
+Import a public repository, then open the explorer. It needs Python 3.11 or later and no packages or token.
+
+```sh
+mkdir -p local-data
+python3 -m nexus.import_github refresh glynn-scott-hofbauer/rag-knowledge-graph --db local-data/nexus.sqlite3
+python3 -m nexus.serve --db local-data/nexus.sqlite3
+```
+
+Open the address it prints. See the [explorer guide](docs/explorer.md) for navigation, refresh and limits.
+
+## Explore this repository without importing
 
 Download the [live explorer](docs/nexus-live.html) and open the HTML file in a browser with internet access. No installation, token or server is required. It reads public GitHub activity for this repository only.
 

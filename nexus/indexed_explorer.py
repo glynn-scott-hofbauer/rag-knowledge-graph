@@ -22,9 +22,9 @@ class IndexedExplorer(Explorer):
     def __init__(self, store: SourceStore, scopes: Iterable[Scope], readers: frozenset[Reader]):
         self.store = store
         self.scopes = tuple(sorted(set(scopes)))
-        tenants = {scope[0] for scope in self.scopes}
+        tenants = {scope[0] for scope in self.scopes} | {reader.tenant for reader in readers}
         if len(tenants) != 1:
-            raise ValueError("expected scopes of exactly one tenant")
+            raise ValueError("expected scopes and readers of exactly one tenant")
         self.scope = (tenants.pop(), "*")  # binds continuations; not a stored scope
         self.readers = readers
 
@@ -46,10 +46,25 @@ class IndexedExplorer(Explorer):
             reports[scope] = snapshot.report if isinstance(snapshot.report, dict) else {}
         return _IndexedGraph(records, reader, reports)
 
+    def freshness(self, reader: Reader) -> dict[EntityId, dict]:
+        """Refresh state per visible repository, from its last import report."""
+        graph = self._view(reader)
+        return {entity: graph.freshness(entity) for entity in graph.sources if entity[2] == "repository"}
+
+    def updates(self, reader: Reader) -> dict[EntityId, str]:
+        """Update time per visible PR, for telling what a refresh changed."""
+        graph = self._view(reader)
+        return {entity: graph.recency(entity)[0] for entity in graph.sources if entity[2] == "pull_request"}
+
     def _coverage(self, graph: "_IndexedGraph", query: str, parent: EntityId | None) -> tuple[bool, str | None]:
         if parent is None:
             repositories = [e for e in graph.sources if e[2] == "repository"]
-            return (bool(repositories) and all(graph.listing_complete(r) for r in repositories), graph.as_of)
+            complete = bool(repositories) and all(graph.listing_complete(r) for r in repositories)
+            if query == "search":  # paths and commits come from the PR detail lists
+                complete = complete and all(graph.detail_complete(source, c) for c in _DETAILS
+                                            for entity, source in graph.sources.items()
+                                            if entity[2] == "pull_request")
+            return complete, graph.as_of
         if query == "neighbors" and parent[2] == "pull_request":
             source = graph.sources[parent]
             return all(graph.detail_complete(source, c) for c in _DETAILS), graph.observed(source, "commits")
@@ -79,6 +94,16 @@ class _IndexedGraph(_VisibleGraph):
         source = self.sources.get(repository)
         row = self._rows.get(("pull_requests", source.key)) if source else None
         return row is not None and row["complete"] is True
+
+    def freshness(self, repository: EntityId) -> dict:
+        source = self.sources[repository]
+        report = self._reports[repository[:2]]
+        row = self._rows.get(("pull_requests", source.key))
+        return {"refreshed_at": self.observed(source, "pull_requests"),
+                "stale": report.get("failure") is not None,
+                "complete": self.listing_complete(repository),
+                "reason": report.get("failure") or (row["reason"] if row else None),
+                "retry_at": report.get("retry_at")}
 
     def detail_complete(self, source: SourceRecord, collection: str) -> bool:
         if source.metadata.get(_DETAILS[collection]) is not True:
