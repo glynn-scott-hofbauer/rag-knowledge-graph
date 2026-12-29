@@ -7,15 +7,6 @@
   "asOf": "2026-12-28T16:00:00Z",
   "coverage": [
     {
-      "collection": "overview",
-      "complete": true,
-      "observedAt": "2026-12-28T16:00:00Z",
-      "permissions": [
-        "reader-full",
-        "reader-restricted"
-      ]
-    },
-    {
       "collection": "activity",
       "complete": true,
       "observedAt": "2026-12-28T16:00:00Z",
@@ -45,7 +36,7 @@
         "github-fixture",
         "repository",
         [
-          "lumen-retail/storefront"
+          "lumen-retail/ledger"
         ]
       ]
     },
@@ -62,7 +53,7 @@
         "github-fixture",
         "repository",
         [
-          "lumen-retail/ledger"
+          "lumen-retail/storefront"
         ]
       ]
     },
@@ -81,6 +72,24 @@
         [
           "lumen-retail/checkout",
           184
+        ]
+      ]
+    },
+    {
+      "collection": "history",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/ledger",
+          12
         ]
       ]
     },
@@ -121,7 +130,205 @@
       ]
     },
     {
-      "collection": "history",
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "commit",
+        [
+          "lumen-retail/checkout",
+          "b7ac091a8c3e1d4f6b9a0c2e5d7f8a1b3c4d5e6f"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "commit",
+        [
+          "lumen-retail/checkout",
+          "d91f0aa4b7c8d9e0f1a2b3c4d5e6f708192a3b4c"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "commit",
+        [
+          "lumen-retail/ledger",
+          "d75559b8437dd0c9b9ae71dd0a316066fbb80e00"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "commit",
+        [
+          "lumen-retail/storefront",
+          "a690e4b1ffdde31ac90511f3b1dc227846ad0a56"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "commit",
+        [
+          "lumen-retail/storefront",
+          "e52fe0b97641363a6f2e6ad4972ef1e51f54db7c"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "path",
+        [
+          "lumen-retail/checkout",
+          "src/cart.ts"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "path",
+        [
+          "lumen-retail/checkout",
+          "src/tax.ts"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "path",
+        [
+          "lumen-retail/ledger",
+          "lib/event.ts"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "path",
+        [
+          "lumen-retail/storefront",
+          "app/search.ts"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "path",
+        [
+          "lumen-retail/storefront",
+          "src/cart.ts"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/checkout",
+          184
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
       "complete": true,
       "observedAt": "2026-12-28T16:00:00Z",
       "permissions": [
@@ -136,6 +343,102 @@
           "lumen-retail/ledger",
           12
         ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/storefront",
+          184
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "pull_request",
+        [
+          "lumen-retail/storefront",
+          190
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "repository",
+        [
+          "lumen-retail/checkout"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "repository",
+        [
+          "lumen-retail/ledger"
+        ]
+      ]
+    },
+    {
+      "collection": "neighbors",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
+      ],
+      "parentId": [
+        "nexus-demo",
+        "github-fixture",
+        "repository",
+        [
+          "lumen-retail/storefront"
+        ]
+      ]
+    },
+    {
+      "collection": "overview",
+      "complete": true,
+      "observedAt": "2026-12-28T16:00:00Z",
+      "permissions": [
+        "reader-full",
+        "reader-restricted"
       ]
     }
   ],
