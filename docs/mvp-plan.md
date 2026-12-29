@@ -54,4 +54,4 @@ Use a public repository with two verified PRs touching one path. Keep a pinned t
 | Run the access tests on a restricted fixture | Hidden records never affect payloads, positions, counts, brightness, suggestions, history or citations |
 | Repeat via keyboard with motion disabled | The same evidence and navigation remain available |
 
-Do not require a chat assistant, dependency parser, live enterprise connector or hosted deployment to pass this walkthrough. Review what users explored before planning [Phase 4](roadmap.md#phase-4--dependency-impact-analysis).
+Do not require a chat assistant, dependency parser, live enterprise connector or hosted deployment to pass this walkthrough. Review what users explored before planning [Phase 4](roadmap.md#phase-4--knowledge-engine).

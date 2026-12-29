@@ -1,6 +1,6 @@
 # Nexus project roadmap
 
-**Current focus** — Reviewing the [Phase 3 MVP](validation/phase-3-mvp.md), a [3D explorer](explorer.md) of real GitHub activity. Dates for later phases remain open.
+**Current focus** — Planning the knowledge engine behind the [initiative library](initiative-library.md). The [Phase 3 MVP](validation/phase-3-mvp.md) is a [3D explorer](explorer.md) of real GitHub activity. Technology choices and dates for later phases remain open.
 
 A developer opens Nexus, spots a repository with recent activity and follows a change from a pull request into the files it touched. A file leads to another pull request. Each step answers one question and offers a useful next one.
 
@@ -11,10 +11,11 @@ A developer opens Nexus, spots a repository with recent activity and follows a c
 | 1. Foundation | Evidence model, fictional graph and interactive prototype | Follow a known change and retrace the path |
 | 2. Source ingestion | Read-only GitHub import and repeatable refresh | Inspect current repository, PR, commit and file records |
 | 3. Connected knowledge | **3D GitHub explorer MVP** | Explore recent activity across real indexed repositories |
-| 4. Dependency impact analysis | Package and service paths | Find consumers of a particular library version |
-| 5. Retrieval and evaluation | Cited answers and retrieval benchmarks | Compare graph, vector and hybrid results |
-| 6. Integrated product | Connected explorer, analyzer and assistant | Follow a question through source evidence and work items |
-| 7. Enterprise readiness | Operations, access controls and pilot assessment | Demonstrate recovery and measured capacity |
+| 4. Knowledge engine | Text, graph storage, and keyword, vector and graph search over GitHub | Score search on labeled questions about real Kafka work |
+| 5. Connected sources | Jira, Confluence and design documents linked into initiatives | Trace Tiered Storage across every source |
+| 6. Initiative library | **Cited dossier and assistant handoff** | Learn an initiative from one page, then ask about it |
+| 7. Hosted and enterprise readiness | Hosted deployment, access controls and measured capacity | Demonstrate recovery, revocation and cost |
+| 8. Dependency impact analysis | Package and service paths | Find consumers of a particular library version |
 
 The first three phases build toward one product. The prototype tests navigation, the importer establishes real evidence, and the MVP combines them. The [MVP plan](mvp-plan.md) defines the release test. Later work builds on the same graph.
 
@@ -63,7 +64,59 @@ The first three phases build toward one product. The prototype tests navigation,
 
 **Release boundary** — Ship the GitHub experience here. Additional source views, package analysis, model-assisted extraction and natural-language answers can follow. A shared file establishes overlap, not intent or causation.
 
-## Phase 4 — Dependency impact analysis
+## Phase 4 — Knowledge engine
+
+**Outcome** — Nexus can find the right passages and connections in a large body of text, and we can measure how well it does.
+
+**Key deliverables**
+
+- About 50 [labeled questions](initiative-library.md#questions-the-library-must-answer) with expected evidence, written before retrieval is built.
+- Text from Kafka's GitHub pull requests and repository documents, stored by revision and split by structure. An authenticated, resumable import starts with about 2,000 pull requests and grows.
+- An indexed store for records, connections and vectors, chosen by benchmark. Updates, deletions and revocations change only what they affect. The explorer moves onto it.
+- Keyword, vector, graph and hybrid search behind one permission model, using local models through replaceable interfaces.
+
+**Exit test** — Run all four search modes on the same questions and publish the scores, including failures. Show where the graph helps and where it does not. Change, delete and revoke source records, then compare with a clean build. Repeat with a restricted reader. Record import rate, latency and storage at each size.
+
+## Phase 5 — Connected sources
+
+**Outcome** — Records from different systems that belong to the same initiative are linked, with the reason for each link.
+
+**Key deliverables**
+
+- Read-only Jira and Confluence connectors, tested on fixtures first. Bulk import follows the [access rules](initiative-library.md#access-rules).
+- Initiatives as entities, anchored on proposals or epics. Every member is recorded, extracted or suggested.
+- Entity resolution for tickets, proposals, components, repositories and people. Uncertain matches stay separate, and merges can be undone.
+- Model-assisted extraction for decisions and relationships that rules miss, labeled and scored separately.
+
+**Exit test** — Trace Tiered Storage from its proposal through tickets to pull requests and documentation. Compare its members with a hand-checked list. Hide a sample of explicit links and measure how many are recovered and how many suggestions are wrong. Grow the import toward 100,000 records and chunks, and report what slows down.
+
+## Phase 6 — Initiative library
+
+**Outcome** — An engineer new to an initiative can learn it from one place and keep asking questions with the evidence attached.
+
+**Key deliverables**
+
+- A [dossier](initiative-library.md#what-a-dossier-contains) for each initiative with a summary, reading path, decisions, work, components, people to ask and gaps. Every statement cites its source.
+- Questions in plain language, answered with citations or a clear statement that the sources do not say.
+- Movement between the dossier, the 3D explorer and the original sources without losing your place.
+- A bounded, cited context pack for assistants. Verify which Copilot product can open a session with it. Keep the pack independent of that product, check its destination before sending and support follow-up retrieval.
+
+**Exit test** — Score answers for correctness, citation support and declining when evidence is missing. Someone unfamiliar with Kafka uses only the library to explain Tiered Storage, and the explanation is checked against its sources. Open an assistant session from the dossier and ask a follow-up without copying context. Repeat with a restricted reader and confirm that hidden records are absent from the dossier, the pack and the answers. Compare the results with ordinary vector search.
+
+## Phase 7 — Hosted and enterprise readiness
+
+**Outcome** — An operator has the evidence needed to decide whether a private pilot is appropriate.
+
+**Key deliverables**
+
+- A hosted deployment using the same interfaces as the local one, with hosted models scored on the same questions before any switch.
+- Continuous synchronization, identity mapping, access revocation, retention and deletion across evidence, graph data, vectors and caches.
+- Deployment and recovery instructions, ingestion health monitoring, audit controls and failure drills.
+- Security and dependency reviews, scale and cost measurements, service targets based on observed baselines, and a pilot readiness report listing remaining risks.
+
+**Exit test** — Reproduce the benchmark on a clean deployment, recover from an interrupted sync and demonstrate revocation across every retrieval surface. Document measured limits. Private deployment requires the approvals in [Article VII](../PROJECT_CONSTITUTION.md#article-vii--portability-and-enterprise-boundaries).
+
+## Phase 8 — Dependency impact analysis
 
 **Outcome** — A developer can follow a package version through the graph to decide which services to test.
 
@@ -73,44 +126,7 @@ The first three phases build toward one product. The prototype tests navigation,
 - An impact view connected to the existing explorer with direct and transitive paths, dependency scope, file and revision citations, snapshot time and coverage warnings.
 - Repeatable updates, deletion and permission changes, plus a documented local setup and regression suite.
 
-**Exit test** — Verify the [versioned dependency example](../README.md#phase-4-example) and run from a clean checkout against a second fictional project without editing code. Compare the results with a manual review, including a cycle, multiple versions and a missing lockfile. Replay, change and remove records. Verify that outdated or unauthorized paths disappear and that missing evidence never implies safety.
-
-## Phase 5 — Retrieval and evaluation
-
-**Outcome** — Users can ask questions in plain language and verify the answers.
-
-**Key deliverables**
-
-- Separately labeled model-assisted extraction for ambiguous text, checked against the hand-labeled examples.
-- Graph-only, vector-only and hybrid retrieval over the same corpus, with bounded queries and a common permission model.
-- Cited answers that distinguish observed facts from inference and explain uncertainty or abstain when evidence is inadequate.
-- A reproducible benchmark covering precision, recall, multi-hop correctness, citation support, abstention, latency and cost. Validate a second provider adapter against the same contracts.
-
-**Exit test** — Run all three approaches on the same labeled questions for readers with different access. Publish the results in the project evaluation report, including failures. Choose a retrieval method per question type from the measurements. Reject any approach that exposes hidden facts.
-
-## Phase 6 — Integrated product
-
-**Outcome** — A user can investigate a change from a single workspace without losing the supporting evidence.
-
-**Key deliverables**
-
-- Connect the existing 3D explorer and impact analyzer to the knowledge assistant. Carry the selected repository, revision and evidence across views.
-- Navigation from an answer to a path to the original source revision, with freshness, coverage and uncertainty visible throughout.
-- An end-to-end demonstration on indexed fixtures. After that passes, validate read-only Jira and Confluence connectors in an approved sandbox when available.
-
-**Exit test** — Start with a question about a library change, inspect the affected services, open the related work item and verify a cited source. Repeat with restricted access across all three views. Report fixture and live integration results separately.
-
-## Phase 7 — Enterprise readiness
-
-**Outcome** — An operator has the evidence needed to decide whether a private pilot is appropriate.
-
-**Key deliverables**
-
-- Continuous synchronization, identity mapping, access revocation, retention and deletion across evidence, graph data, vectors and caches.
-- Deployment and recovery instructions, ingestion health monitoring, audit controls and failure drills.
-- Security and dependency reviews, scale and cost measurements, service targets based on observed baselines, and a pilot readiness report listing remaining risks.
-
-**Exit test** — Reproduce the benchmark on a clean deployment, recover from an interrupted sync and demonstrate revocation across every retrieval surface. Document measured limits. Private deployment requires the approvals in [Article VII](../PROJECT_CONSTITUTION.md#article-vii--portability-and-enterprise-boundaries).
+**Exit test** — Verify the [versioned dependency example](../README.md#dependency-example) and run from a clean checkout against a second fictional project without editing code. Compare the results with a manual review, including a cycle, multiple versions and a missing lockfile. Replay, change and remove records. Verify that outdated or unauthorized paths disappear and that missing evidence never implies safety.
 
 ## How we work through the roadmap
 
