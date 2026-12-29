@@ -10,11 +10,19 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .connector import Batch, Change
-from .contracts import JSON, Scope, SourceKey, SourceRecord
+from .contracts import JSON, Reader, Scope, SourceKey, SourceRecord
 from .github import GitHubError, ImportResult, Limits, import_repository
 from .source_store import SourceSnapshot, SourceStore
 
+TENANT = "nexus-local"
+# The person running the local commands. Imports grant this reader explicitly.
+LOCAL_READER = Reader(TENANT, "local-owner")
+
 _RETRYABLE = {"unavailable", "rate_limited", "request_limit"}
+
+
+def repository_scope(repository: str) -> Scope:
+    return TENANT, f"github-public:{repository.lower()}"
 
 
 def _utc_now() -> datetime:
@@ -78,8 +86,9 @@ def _commit_batch(
 def run_import(
     store: SourceStore, repo: str, scope: Scope, limits: Limits,
     *, fetch: Callable[..., ImportResult] = import_repository, refresh: bool = False,
-    clock: Callable[[], datetime] = _utc_now,
+    clock: Callable[[], datetime] = _utc_now, permissions: frozenset[str] = frozenset(),
 ) -> dict:
+    """Import one scope. `permissions` becomes the allow set of every current record in it."""
     before = store.snapshot(scope)
     originals = {record.key: record for record in before.records}
     repo_id = next((r.key[-1] for r in before.records if r.kind == "repository"), None)
@@ -98,7 +107,7 @@ def run_import(
     options = {"reusable_records": originals} if refresh else {}
     try:
         result = fetch(repo, scope=scope, expected_repository_id=repo_id, limits=limits,
-                       known_records=originals, **options)
+                       known_records=originals, permissions=permissions, **options)
     except GitHubError as error:
         failure = {"status": "failed", "failure": error.code, "coverage_complete": False,
                    "limits": asdict(limits), "reset_at": error.reset_at, "retry_after": error.retry_after,
@@ -154,6 +163,11 @@ def run_import(
         remaining_commits = set().union(*(_commit_keys(record) for record in projected.values()))
         withdrawn.update(key for key, record in projected.items()
                           if record.kind == "commit" and key not in remaining_commits)
+    # Grants apply to the whole scope, including records this window did not re-read
+    # and revisions that a truncated read could not replace.
+    for key, record in sorted(projected.items()):
+        if key not in withdrawn and record.permissions != permissions:
+            changes.append(Change(after + len(changes) + 1, key, "permissions", allow=permissions))
     for key in sorted(withdrawn):
         changes.append(Change(after + len(changes) + 1, key, "delete"))
 
@@ -162,7 +176,7 @@ def run_import(
               "records_outside_observed_window": len(projected.keys() - withdrawn - {r.key for r in result.records})}
     _commit_batch(store, scope, after, changes, report)
     status = "paused" if result.failure else "committed"
-    return {"status": status, "upserts": len(changes) - len(withdrawn), **_rows(store.snapshot(scope))}
+    return {"status": status, "upserts": sum(c.op == "upsert" for c in changes), **_rows(store.snapshot(scope))}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -177,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-requests", type=int, default=defaults.max_requests)
     args = parser.parse_args(argv)
     repo = args.repository.lower()
-    scope = ("nexus-local", f"github-public:{repo}")
+    scope = repository_scope(repo)
     try:
         limits = Limits(args.max_pull_requests, args.per_page, args.max_pages, args.max_requests)
         if args.action == "inspect" and not args.db.is_file():
@@ -185,7 +199,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             store = SourceStore(args.db)
             if args.action in {"import", "refresh"}:
-                result = run_import(store, repo, scope, limits, refresh=args.action == "refresh")
+                result = run_import(store, repo, scope, limits, refresh=args.action == "refresh",
+                                    permissions=frozenset({LOCAL_READER.principal}))
             else:
                 snapshot = store.snapshot(scope)
                 report = snapshot.report if isinstance(snapshot.report, dict) else {}

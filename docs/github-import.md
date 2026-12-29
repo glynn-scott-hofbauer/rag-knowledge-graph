@@ -43,3 +43,34 @@ An updated PR replaces its older file and commit membership. Commit records rema
 If the adapter reports an access failure or a scope identity mismatch after a repository has been stored, the importer withdraws the scope from current local records and reports it unavailable. It keeps the original repository identity pinned. A partial recovery does not reopen the scope. Transient refresh failures report stale status and preserve previously committed records. Offline inspection shows the last stored status and performs no network check.
 
 The store marks withdrawals logically. SQLite retention, backup cleanup and physical erasure are separate deployment concerns.
+
+## Query imported records
+
+The import grants the local reader access to each record it stores. A database created before this change needs one `refresh` per repository. That refresh reads PR details again.
+
+This example lists recent PRs and other imported PRs that changed the same files. Import both repositories first, or edit the list. Run it from the repository root.
+
+```sh
+python3 - <<'PY'
+from nexus.import_github import LOCAL_READER, repository_scope
+from nexus.indexed_explorer import IndexedExplorer
+from nexus.source_store import SourceStore
+
+repositories = ["glynn-scott-hofbauer/rag-knowledge-graph", "psf/requests"]
+explorer = IndexedExplorer(SourceStore("local-data/nexus.sqlite3"),
+                           map(repository_scope, repositories), frozenset({LOCAL_READER}))
+for repository in explorer.overview(LOCAL_READER).items:
+    activity = explorer.activity(LOCAL_READER, repository["id"])
+    print(repository["name"], activity.coverage, activity.refreshed_at)
+    for pr in activity.items:
+        print("  PR", pr["number"], pr["state"], pr["title"])
+        for row in explorer.neighbors(LOCAL_READER, pr["id"], limit=50).items:
+            if row["predicate"] == "changed":
+                path = row["id"][3][1]
+                related = explorer.history(LOCAL_READER, pr["id"], path).items
+                if related:
+                    print("    ", path, "also changed by", [other["number"] for other in related])
+PY
+```
+
+`incomplete` means the import window left out activity or a list was cut short. A shared path shows overlap only. The [design record](adr/0007-indexed-queries.md) covers scopes, grants and coverage. The 3D page does not read this database yet.
